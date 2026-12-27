@@ -1,0 +1,21 @@
+// Generated file, DON'T EDIT IT
+package "zlhahaha/mooncrossfilter"
+
+// Values
+
+// Errors
+
+// Types and methods
+#derive(Eq)
+pub(all) struct Bin {
+  key : String
+  count : Int32
+  sum : Int64
+  min : Int64?
+  max : Int64?
+}
+pub fn Bin::mean(Self) -> Double?
+
+// Type aliases
+
+// Traits
