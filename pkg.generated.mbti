@@ -30,6 +30,8 @@ pub(all) suberror FilterError {
   SchemaMismatch(String)
   HistoryConflict
   DifferentSource
+  InvalidThreshold(Int32)
+  RuleTooDeep
 }
 
 pub(all) suberror MutationError {
@@ -47,6 +49,18 @@ pub(all) struct Applied {
   selected_before : Int32
   selected_after : Int32
   rebuilt : Bool
+}
+
+pub(all) struct Association {
+  left : String
+  right : String
+  both : Int32
+  left_only : Int32
+  right_only : Int32
+  neither : Int32
+  confidence : Double?
+  lift : Double?
+  jaccard : Double?
 }
 
 pub(all) struct Bar {
@@ -154,6 +168,7 @@ pub fn[T] Cube::bookmark(Self[T]) -> Bookmark
 pub fn[T] Cube::category(Self[T], String, (T) -> String) -> Unit raise FilterError
 pub fn[T] Cube::cohort(Self[T], ignore? : Array[String]) -> Cohort[T] raise FilterError
 pub fn[T] Cube::count(Self[T]) -> Int32
+pub fn[T] Cube::count_rule(Self[T], Rule, ignore? : Array[String]) -> Int32 raise FilterError
 pub fn[T] Cube::decimal(Self[T], String, (T) -> Double?) -> Unit raise FilterError
 pub fn[T] Cube::detach(Self[T], View[T]) -> Bool
 pub fn[T] Cube::distinct(Self[T], (T) -> String, ignore? : Array[String]) -> Live[Int32] raise FilterError
@@ -179,6 +194,7 @@ pub fn[T] Cube::ordered(Self[T], String, Int32, Int32, descending? : Bool, nulls
 pub fn[T] Cube::page(Self[T], Int32, Int32, ignore? : Array[String]) -> Array[T] raise FilterError
 pub fn[T] Cube::pivot(Self[T], (T) -> String, (T) -> String, measure? : (T) -> Int64, ignore? : Array[String]) -> Live[Pivot] raise FilterError
 pub fn[T] Cube::preview(Self[T], Array[(String, Filter)], ignore? : Array[String]) -> Preview raise FilterError
+pub fn[T] Cube::query(Self[T], Rule, selected_only? : Bool) -> Cohort[T] raise FilterError
 pub fn[T] Cube::records(Self[T], ignore? : Array[String]) -> Array[T] raise FilterError
 pub fn[T, S, R] Cube::reduce(Self[T], () -> S, (S, T) -> S, (S, T) -> S, (S) -> R, ignore? : Array[String]) -> Live[R] raise FilterError
 pub fn[T] Cube::reindex(Self[T]) -> Unit
@@ -189,6 +205,7 @@ pub fn[T] Cube::reset(Self[T]) -> Change raise FilterError
 pub fn[T] Cube::restore(Self[T], Bookmark) -> Change raise FilterError
 pub fn[T] Cube::rollup(Self[T], (T) -> Array[String], measure? : (T) -> Int64, ignore? : Array[String]) -> Live[Tree] raise FilterError
 pub fn[T] Cube::scenario(Self[T], Array[(String, Filter)], ignore? : Array[String]) -> Cohort[T] raise FilterError
+pub fn[T] Cube::segments(Self[T], Array[(String, Rule)], ignore? : Array[String]) -> Segments raise FilterError
 pub fn[T] Cube::select(Self[T], String, Filter) -> Change raise FilterError
 pub fn[T] Cube::series(Self[T], Timeline, (T) -> Int32, measure? : (T) -> Int64, ignore? : Array[String]) -> Live[Series] raise FilterError
 pub fn[T] Cube::size(Self[T]) -> Int32
@@ -433,6 +450,23 @@ pub(all) struct RowDiff[T] {
   updated : Array[(T, T)]
   unchanged : Int32
 }
+
+pub(all) enum Rule {
+  Matches(String, Filter)
+  Every(Array[Rule])
+  Either(Array[Rule])
+  Except(Rule)
+  AtLeastOf(Int32, Array[Rule])
+}
+
+type Segments
+pub fn Segments::association(Self, String, String) -> Association?
+pub fn Segments::covered(Self) -> Int32
+pub fn Segments::multiplicity(Self) -> Array[Int32]
+pub fn Segments::pairs(Self, minimum_overlap? : Int32) -> Array[Association]
+pub fn Segments::population(Self) -> Int32
+pub fn Segments::size(Self, String) -> Int32?
+pub fn Segments::unclassified(Self) -> Array[Int32]
 
 type Series
 pub fn Series::compare_periods(Self, Int32, Int32) -> Array[PeriodComparison]

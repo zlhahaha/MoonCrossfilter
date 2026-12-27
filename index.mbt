@@ -29,6 +29,8 @@ pub(all) suberror FilterError {
   SchemaMismatch(String)
   HistoryConflict
   DifferentSource
+  InvalidThreshold(Int32)
+  RuleTooDeep
 }
 
 ///|
