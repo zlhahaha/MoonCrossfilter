@@ -6,6 +6,7 @@ import {
 }
 
 // Values
+pub fn[R] rank_groups(Array[GroupResult[R]], (R, R) -> Int32, limit? : Int32, include_ties? : Bool) -> Array[Ranked[R]]
 
 // Errors
 pub(all) suberror BucketError {
@@ -153,6 +154,10 @@ pub fn[T] Cube::excluded_by(Self[T], Int32) -> Array[String]?
 pub fn[T] Cube::facets(Self[T], String, search? : String, offset? : Int32, limit? : Int32, order? : FacetOrder, pin? : Bool, hide_empty? : Bool, ignore? : Array[String]) -> Facets raise FilterError
 pub fn[T] Cube::filters(Self[T]) -> Array[(String, Filter)]
 pub fn[T] Cube::group(Self[T], (T) -> String, measure? : (T) -> Int64, ignore? : Array[String]) -> View[T] raise FilterError
+pub fn[T] Cube::group_distinct(Self[T], (T) -> String, (T) -> String, ignore? : Array[String]) -> Live[Array[GroupResult[Int32]]] raise FilterError
+pub fn[T] Cube::group_moments(Self[T], (T) -> String, (T) -> (Double, Double)?, ignore? : Array[String]) -> Live[Array[GroupResult[Moments]]] raise FilterError
+pub fn[T] Cube::group_rate(Self[T], (T) -> String, (T) -> (Int64, Int64), ignore? : Array[String]) -> Live[Array[GroupResult[Rate]]] raise FilterError
+pub fn[T, S, R] Cube::group_reduce(Self[T], (T) -> String, () -> S, (S, T) -> S, (S, T) -> S, (S) -> R, ignore? : Array[String]) -> Live[Array[GroupResult[R]]] raise FilterError
 pub fn[T] Cube::histogram(Self[T], Buckets, (T) -> Int32?, ignore? : Array[String]) -> Live[Histogram] raise FilterError
 pub fn[T] Cube::history(Self[T], capacity? : Int32) -> History[T]
 pub fn[T] Cube::impacts(Self[T]) -> Array[Impact]
@@ -250,6 +255,12 @@ pub(all) enum Filter {
 pub(all) struct Frequency {
   value : Int64
   count : Int32
+}
+
+pub(all) struct GroupResult[R] {
+  key : String
+  count : Int32
+  result : R
 }
 
 type Histogram
@@ -380,6 +391,19 @@ pub(all) struct Preview {
   before : Int32
   after : Int32
 }
+
+pub(all) struct Ranked[R] {
+  group : GroupResult[R]
+  position : Int32
+  rank : Int32
+  dense_rank : Int32
+}
+
+pub(all) struct Rate {
+  numerator : Int64
+  denominator : Int64
+}
+pub fn Rate::value(Self) -> Double?
 
 pub(all) struct Relaxation {
   clear : Array[String]
