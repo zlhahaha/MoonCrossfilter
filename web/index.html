@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MoonCrossfilter · 门店销售</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f3ec;color:#172f2b;font:16px/1.6 system-ui,sans-serif}main{max-width:990px;margin:auto;padding:4vw 20px}header,.line{display:flex;justify-content:space-between;align-items:center;gap:12px}header{border-bottom:1px solid #c4cdc4;padding-bottom:16px}strong{letter-spacing:.05em}h1{font-size:clamp(24px,4vw,40px);margin:28px 0 4px}p{margin:0;color:#52645e}button{font:inherit;cursor:pointer;background:transparent;border:1px solid #a7bbb4;border-radius:8px;padding:6px 14px;color:inherit}button:hover{border-color:#0a7963}section,article{display:grid;gap:16px;margin:20px 0}section{grid-template-columns:repeat(3,1fr);background:#133d36;color:white;padding:22px;border-radius:16px}b{display:block;font:600 clamp(18px,4vw,34px)/1.4 system-ui;font-variant-numeric:tabular-nums}small{color:#b8d8c9}article{grid-template-columns:1fr 1fr}aside{background:white;border-radius:16px;padding:22px}h2{font-size:18px;margin:0 0 16px}.pick{position:relative;width:100%;margin:4px 0;text-align:left;border-color:transparent;background:linear-gradient(to right,#ddefe5 var(--w),#f5f7f4 var(--w))}.pick[aria-pressed=true]{border-color:#147961;background:linear-gradient(to right,#88debb var(--w),#daf4e9 var(--w))}span{float:right;font-variant-numeric:tabular-nums}#bars{display:flex;align-items:end;height:124px;gap:1%;margin:12px 0 4px}i{flex:1;background:#16785f;border-radius:4px 4px 0 0}i.off{background:#cedbd6}input{width:76%;accent-color:#157760}label{display:flex;justify-content:space-between;margin:8px 0}output{color:#147961;font-weight:bold}footer{font-size:14px;color:#536963;margin-top:16px}@media(max-width:610px){article{grid-template-columns:1fr}section{gap:6px;padding:16px 10px}aside{padding:15px}small{font-size:12px}}
+</style>
+<main><header><strong>◐ MoonCrossfilter</strong><button id="reset">重置筛选</button></header>
+<h1>门店销售概览</h1><p>点击地区和商品可多选。每张图保留同类选项，方便直接比较。</p>
+<section aria-live="polite"><div><small>订单数</small><b id="count"></b></div><div><small>销售额（元）</small><b id="sum"></b></div><div><small>本次更新行数</small><b id="delta"></b></div></section>
+<article><aside><h2>地区 · 订单数</h2><div id="regions"></div></aside><aside><h2>商品 · 订单数</h2><div id="items"></div></aside></article>
+<aside><div class="line"><strong>每日订单</strong><output id="period"></output></div>
+<div id="bars"></div><div class="line">1 日<span>30 日</span></div>
+<label>起始日<input id="lo" type="range" min="1" max="30" value="1"></label>
+<label>结束日<input id="hi" type="range" min="1" max="30" value="30"></label></aside>
+<footer>12,000 条合成订单 · 本地计算 · 更新行数统计任一维度匹配状态发生变化的订单，每条只计一次。</footer></main>
+<script src="../_build/js/release/build/examples/dashboard/dashboard.js"></script>
+<script>
+const by=id=>document.getElementById(id), lo=by('lo'), hi=by('hi'), fmt=n=>n.toLocaleString('zh-CN')
+const masks=[0,0]
+const groups=[['北区','南区','东区','西区'],['咖啡','茶','可可']].map((keys,j)=>keys.map((key,i)=>{
+ const button=document.createElement('button')
+ button.className='pick'
+ button.append(key,document.createElement('span'))
+ button.onclick=()=>{masks[j]^=1<<i;draw()}
+ by(j?'items':'regions').append(button)
+ return button
+}))
+function draw(){
+ const l=+lo.value,h=+hi.value
+ const [count,sum,touched,...data]=querySales(...masks,l,h).split(',').map(Number)
+ by('count').textContent=fmt(count)
+ by('sum').textContent=fmt(sum)
+ by('delta').textContent=fmt(touched)
+ by('period').textContent=l+' 日 — '+h+' 日'
+ groups.forEach((buttons,j)=>{
+   const values=data.splice(0,buttons.length), peak=Math.max(1,...values)
+   buttons.forEach((button,i)=>{
+     button.setAttribute('aria-pressed',Boolean(masks[j]&(1<<i)))
+     button.style.setProperty('--w',100*values[i]/peak+'%')
+     button.lastChild.textContent=fmt(values[i])
+   })
+ })
+ const peak=Math.max(1,...data)
+ by('bars').replaceChildren(...data.map((n,i)=>{
+   const bar=document.createElement('i')
+   bar.style.height=100*n/peak+'%'
+   bar.title=(i+1)+' 日 · '+n+' 单'
+   if(i+1<l||i+1>h)bar.className='off'
+   return bar
+ }))
+}
+lo.oninput=()=>{if(+lo.value>+hi.value)hi.value=lo.value;draw()}
+hi.oninput=()=>{if(+hi.value<+lo.value)lo.value=hi.value;draw()}
+by('reset').onclick=()=>{masks.fill(0);lo.value=1;hi.value=30;draw()}
+draw()
+</script></html>

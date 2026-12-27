@@ -1,4 +1,5 @@
 // Independent scan oracle. No masks, index access or incremental aggregates.
+
 ///|
 priv struct Event {
   area : String
