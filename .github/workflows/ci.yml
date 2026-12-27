@@ -1,0 +1,35 @@
+name: CI
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install MoonBit
+        run: |
+          curl --retry 3 -fsSL https://cli.moonbitlang.com/install/unix.sh -o "$RUNNER_TEMP/install.sh"
+          bash "$RUNNER_TEMP/install.sh" latest
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - name: Verify toolchain and package
+        run: |
+          moon version --all
+          version=$(moonc -v 2>&1 | head -1 | cut -d+ -f1 | sed 's/^v//')
+          dpkg --compare-versions "${version/-rc/~rc}" ge '1.0.0~rc3'
+          moon fmt --check
+          moon check --deny-warn
+          moon build --deny-warn
+          moon test --deny-warn
+          moon info
+          git diff --exit-code
+      - name: Test additional backends
+        run: |
+          moon test --target js --deny-warn
+          moon test --target native --deny-warn
+      - name: Exercise public examples
+        run: |
+          moon run examples/shop
+          moon run examples/logs
+          moon run examples/sales
