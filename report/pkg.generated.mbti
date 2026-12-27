@@ -7,6 +7,7 @@ import {
 }
 
 // Values
+pub fn sort_key(String, descending? : Bool, nulls_first? : Bool) -> Sort
 
 // Errors
 pub(all) suberror ReportError {
@@ -58,14 +59,24 @@ pub fn Frame::histogram(@mooncrossfilter.Histogram) -> Self raise ReportError
 pub fn Frame::json(Self) -> @json.Json
 pub fn Frame::keys(Self, String) -> Array[String] raise ReportError
 pub fn Frame::length(Self) -> Int32
+pub fn Frame::lookup_metrics(Self, Self, Array[String], Array[(String, String)]) -> Self raise ReportError
 pub fn Frame::new(Array[(String, Field)]) -> Self raise ReportError
+pub fn Frame::ordered(Self, Array[Sort]) -> Self raise ReportError
 pub fn Frame::page(Self, Int32, Int32) -> Self
 pub fn Frame::pivot(@mooncrossfilter.Pivot) -> Self raise ReportError
 pub fn Frame::project(Self, Array[String]) -> Self raise ReportError
 pub fn Frame::rescale(Self, String, String, low? : Double, high? : Double) -> Self raise ReportError
+pub fn Frame::top_each(Self, Array[String], Array[Sort], Int32, include_ties? : Bool) -> Self raise ReportError
+pub fn Frame::unique(Self, Array[String], order? : Array[Sort]) -> Self raise ReportError
 pub fn Frame::values(Self, String) -> Array[Double?] raise ReportError
 pub fn Frame::where_in(Self, String, Array[String]) -> Self raise ReportError
 pub fn Frame::windows(Array[@mooncrossfilter.Window]) -> Self raise ReportError
+
+pub(all) struct Sort {
+  field : String
+  descending : Bool
+  nulls_first : Bool
+}
 
 // Type aliases
 
