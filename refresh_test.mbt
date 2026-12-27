@@ -1,0 +1,22 @@
+///|
+test "append to empty filtered cube, compact and replace" {
+  let c : @mooncrossfilter.Cube[Int32] = @mooncrossfilter.Cube::new([])
+  c.number("n", x => x)
+  c.category("sign", x => if x < 0 { "-" } else { "+" })
+  ignore(c.apply([("n", Range(-2, 3)), ("sign", OneOf(["+"]))]))
+  let v = c.group(_ => "*", measure=x => x.to_int64(), ignore=["sign"])
+  c.append([4, -1, 0, 2])
+  c.append([-3, 1])
+  assert_true(c.records() == [0, 2, 1])
+  assert_true(v.bins()[0].sum == 2L)
+  assert_true(c.remove_if(x => x < 0) == 2 && c.size() == 4)
+  assert_true(v.bins()[0].sum == 3L)
+  assert_true(c.detach(v) && !c.detach(v))
+  let active = c.group(_ => "*")
+  c.replace([])
+  assert_true(v.bins().length() == 1 && active.bins().is_empty())
+  c.replace([7, 2, -2])
+  assert_true(c.count() == 1 && active.bins()[0].count == 1)
+  ignore(c.reset())
+  assert_true(c.records() == [7, 2, -2])
+}
