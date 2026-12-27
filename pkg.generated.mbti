@@ -35,6 +35,7 @@ pub fn[T] Cube::apply(Self[T], Array[(String, Filter)]) -> Change raise FilterEr
 pub fn[T] Cube::category(Self[T], String, (T) -> String) -> Unit raise FilterError
 pub fn[T] Cube::count(Self[T]) -> Int32
 pub fn[T] Cube::detach(Self[T], View[T]) -> Bool
+pub fn[T] Cube::distinct(Self[T], (T) -> String, ignore? : Array[String]) -> Live[Int32] raise FilterError
 pub fn[T] Cube::excluded_by(Self[T], Int32) -> Array[String]?
 pub fn[T] Cube::filters(Self[T]) -> Array[(String, Filter)]
 pub fn[T] Cube::group(Self[T], (T) -> String, measure? : (T) -> Int64, ignore? : Array[String]) -> View[T] raise FilterError
@@ -43,12 +44,15 @@ pub fn[T] Cube::number(Self[T], String, (T) -> Int32) -> Unit raise FilterError
 pub fn[T] Cube::optional_number(Self[T], String, (T) -> Int32?) -> Unit raise FilterError
 pub fn[T] Cube::page(Self[T], Int32, Int32, ignore? : Array[String]) -> Array[T] raise FilterError
 pub fn[T] Cube::records(Self[T], ignore? : Array[String]) -> Array[T] raise FilterError
+pub fn[T, S, R] Cube::reduce(Self[T], () -> S, (S, T) -> S, (S, T) -> S, (S) -> R, ignore? : Array[String]) -> Live[R] raise FilterError
 pub fn[T] Cube::remove_if(Self[T], (T) -> Bool) -> Int32
 pub fn[T] Cube::replace(Self[T], Array[T]) -> Unit
 pub fn[T] Cube::reset(Self[T]) -> Change raise FilterError
 pub fn[T] Cube::select(Self[T], String, Filter) -> Change raise FilterError
 pub fn[T] Cube::size(Self[T]) -> Int32
+pub fn[T] Cube::tag_counts(Self[T], (T) -> Array[String], ignore? : Array[String]) -> Live[Map[String, Int32]] raise FilterError
 pub fn[T] Cube::tags(Self[T], String, (T) -> Array[String]) -> Unit raise FilterError
+pub fn[T, R] Cube::unsubscribe(Self[T], Live[R]) -> Bool
 
 pub(all) enum Filter {
   Any
@@ -62,6 +66,10 @@ pub(all) enum Filter {
   Missing
   Present
 }
+
+type Live[R]
+pub fn[R] Live::active(Self[R]) -> Bool
+pub fn[R] Live::value(Self[R]) -> R
 
 pub(all) enum Order {
   Count

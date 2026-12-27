@@ -4,6 +4,7 @@ struct Cube[T] {
   rows : Array[T]
   masks : Array[UInt64]
   axes : Map[String, Axis[T]]
+  listeners : Array[Listener[T]]
   views : Array[View[T]]
   mut selected : Int32
 }
@@ -16,6 +17,7 @@ pub fn[T] Cube::new(rows : Array[T]) -> Cube[T] {
     masks: Array::make(rows.length(), 0UL),
     axes: {},
     views: [],
+    listeners: [],
     selected: rows.length(),
   }
 }
@@ -143,6 +145,9 @@ pub fn[T] Cube::apply(
     let now = self.masks[i]
     for v in self.views {
       v.transition(i, old, now)
+    }
+    for handler in self.listeners {
+      handler.update(self.rows[i], old, now)
     }
     if old == 0UL {
       exited += 1

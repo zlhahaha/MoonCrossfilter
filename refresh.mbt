@@ -47,6 +47,9 @@ pub fn[T] Cube::append(self : Cube[T], rows : Array[T]) -> Unit {
     if masks[i] == 0UL {
       self.selected += 1
     }
+    for handler in self.listeners {
+      handler.ingest(row, masks[i])
+    }
     for v in self.views {
       v.add(row, masks[i])
     }
@@ -73,6 +76,9 @@ pub fn[T] Cube::replace(self : Cube[T], rows : Array[T]) -> Unit {
   for v in self.views {
     v.cells.clear()
     v.groups.clear()
+  }
+  for handler in self.listeners {
+    (handler.reset)()
   }
   self.rows.clear()
   self.masks.clear()
