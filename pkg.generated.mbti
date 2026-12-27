@@ -86,6 +86,7 @@ pub fn[T] Cube::excluded_by(Self[T], Int32) -> Array[String]?
 pub fn[T] Cube::filters(Self[T]) -> Array[(String, Filter)]
 pub fn[T] Cube::group(Self[T], (T) -> String, measure? : (T) -> Int64, ignore? : Array[String]) -> View[T] raise FilterError
 pub fn[T] Cube::histogram(Self[T], Buckets, (T) -> Int32?, ignore? : Array[String]) -> Live[Histogram] raise FilterError
+pub fn[T] Cube::moments(Self[T], (T) -> (Double, Double)?, ignore? : Array[String]) -> Live[Moments] raise FilterError
 pub fn[T] Cube::new(Array[T]) -> Self[T]
 pub fn[T] Cube::number(Self[T], String, (T) -> Int32) -> Unit raise FilterError
 pub fn[T] Cube::optional_number(Self[T], String, (T) -> Int32?) -> Unit raise FilterError
@@ -154,6 +155,19 @@ pub(all) enum Margin {
   Overall
 }
 
+type Moments
+pub fn Moments::correlation(Self) -> Double?
+pub fn Moments::count(Self) -> Int32
+pub fn Moments::covariance(Self, sample? : Bool) -> Double?
+pub fn Moments::deviations(Self, sample? : Bool) -> (Double, Double)?
+pub fn Moments::empty() -> Self
+pub fn Moments::means(Self) -> (Double, Double)?
+pub fn Moments::merge(Self, Self) -> Self
+pub fn Moments::omitted(Self) -> Int32
+pub fn Moments::push(Self, Double, Double) -> Self
+pub fn Moments::trend(Self) -> Trend?
+pub fn Moments::variances(Self, sample? : Bool) -> (Double, Double)?
+
 pub(all) enum Order {
   Count
   Sum
@@ -182,6 +196,16 @@ pub fn Tree::drill(Self, (Array[String], Bin) -> Bool) -> Array[Branch]
 pub fn Tree::find(Self, Array[String]) -> Self?
 pub fn Tree::leaves(Self) -> Array[Branch]
 pub fn Tree::total(Self) -> Bin
+
+pub(all) struct Trend {
+  slope : Double
+  intercept : Double
+  r_squared : Double?
+  residual_sum_squares : Double
+  sample_size : Int32
+}
+pub fn Trend::predict(Self, Double) -> Double
+pub fn Trend::residual_error(Self) -> Double?
 
 type View[T]
 pub fn[T] View::bins(Self[T], include_empty? : Bool) -> Array[Bin]
