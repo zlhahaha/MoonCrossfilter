@@ -1,3 +1,133 @@
 # MoonCrossfilter
 
-Pure MoonBit indexed filtering for linked charts and faceted search. Each view chooses which filters to ignore while sharing the same rows and indexes.
+[![CI](https://github.com/zlhahaha/MoonCrossfilter/actions/workflows/ci.yml/badge.svg)](https://github.com/zlhahaha/MoonCrossfilter/actions/workflows/ci.yml) · [Mooncakes](https://mooncakes.io/docs/zlhahaha/mooncrossfilter) · [Apache-2.0](LICENSE) · [English guide](docs/english.md)
+
+用一批本地数据驱动多个联动视图。纯 MoonBit 实现，只依赖标准库。可用于商品筛选、运营看板和日志分析。
+
+例如用户选中红色，还把价格限定在 20 到 60 元之间。商品列表只剩一件红色商品。颜色栏仍然要显示同价区间内蓝色和绿色各有几件，否则用户必须先取消选择才能比较。MoonCrossfilter 让列表和颜色栏共享索引，给颜色栏设置 `ignore=["color"]` 即可。
+
+## 从零运行
+
+开发和验证用 [MoonBit](https://www.moonbitlang.com/download/) 1.0.0-rc3，建议使用该版本或更新的稳定工具链。使用已发布的包时，在自己的模块根目录执行以下命令。
+
+```sh
+moon add zlhahaha/mooncrossfilter
+```
+
+在可执行包的 `moon.pkg` 中导入库。
+
+```moonbit
+import {
+  "zlhahaha/mooncrossfilter" @cf,
+}
+
+pkgtype(kind: "executable")
+```
+
+把下列内容放到同一目录的 `main.mbt`。若可执行包在 `cmd/main`，执行 `moon run cmd/main`。
+
+```moonbit
+///|
+fn main {
+  let products = [("Red", 30), ("Blue", 40), ("Red", 80), ("Green", 55)]
+  let c = @cf.Cube::new(products)
+  c.category("color", p => p.0)
+  c.number("price", p => p.1)
+  let colors = c.group(p => p.0, ignore=["color"])
+  let change = c.apply([("color", OneOf(["Red"])), ("price", Range(20, 60))])
+  println("Selected \{c.count()} of \{c.size()} (removed \{change.exited})")
+  for b in colors.bins() {
+    println("\{b.key} \{b.count}")
+  }
+  assert_true(c.count() == 1 && colors.get("Blue").unwrap().count == 1)
+}
+```
+
+输出按 MoonBit 原生字符串比较顺序排列，先比较长度，再比较相同长度的内容。
+
+```text
+Selected 1 of 4 (removed 3)
+Red 1
+Blue 1
+Green 1
+```
+
+## 在仓库复现
+
+```sh
+git clone https://github.com/zlhahaha/MoonCrossfilter.git
+cd MoonCrossfilter
+moon version --all
+moon check --deny-warn
+moon build --deny-warn
+moon test --deny-warn
+moon run examples/shop
+moon run examples/sales
+moon run examples/logs
+moon run examples/orders
+```
+
+| 示例 | 可观察的结果 |
+| --- | --- |
+| [商品](examples/shop/main.mbt) | 结果一条，三个颜色都有候选 |
+| [交易](examples/sales/main.mbt) | 月份筛选、负数退款、追加记录、恢复查询和净额榜 |
+| [日志](examples/logs/main.mbt) | 仅查看 API 故障时，仍能比较数据库服务的最大延迟 |
+| [订单报表](examples/orders/main.mbt) | 逐行导入，拒绝金额精度超限的第 5 行。东区 37.50，西区 10.00，西区相对基线增长 25% |
+| [门店看板](examples/dashboard/main.mbt) | 用 12,000 条合成订单联动地区、商品与日期，显示每次操作实际触及的记录数 |
+| [性能对照](examples/compare/main.mbt) | 用 10 万行数据，逐轮对照全表扫描的计数和金额 |
+
+### 打开离线看板
+
+安装 Node.js 22 或更新版。以下命令生成一个无需服务器的 HTML 文件，双击 `_build/demo.html` 即可。也可下载 [CI](https://github.com/zlhahaha/MoonCrossfilter/actions/workflows/ci.yml) 中的 `MoonCrossfilter-demo` 工件。
+
+```sh
+moon build --release --target js examples/dashboard
+node web/package.mjs
+```
+
+初始界面显示 12,000 单、276,051 元。点击北区，订单数变为 3,009，其他地区仍有备选计数。再选茶并拖动日期，商品栏只受地区和日期约束，日期柱形只受地区和商品约束。点击重置恢复全量。示例中的 JavaScript 负责页面展示和调用，索引、筛选和聚合由 MoonBit 执行。
+
+## 选择接口
+
+| 包 | 何时使用 | 入口 |
+| --- | --- | --- |
+| [核心库](pkg.generated.mbti) | 已有结构体或元组，希望直接建索引 | `Cube::new`、`apply`、`group`、`preview` |
+| [table](table/pkg.generated.mbti) | 输入为 JSON 数组或逐行 JSON，需要字段校验和定点金额 | `Schema::new`、`decode`、`lines`、`bind` |
+| [report](report/pkg.generated.mbti) | 对分组结果继续算占比、排名、环比和滚动指标 | `Frame::bins`、`lookup_metrics`、`window`、`summarize` |
+
+子包通过同一模块安装，在 `moon.pkg` 的 import 中按需加入 `"zlhahaha/mooncrossfilter/table"` 或 `"zlhahaha/mooncrossfilter/report"`。完整组合用法见 [orders](examples/orders)。
+
+- **筛选**　分类单选或多选、标签任一匹配或全部匹配、排除标签、整数范围、多个区间并集、小数区间、空值。跨维度默认取交集，复杂的或、非与阈值条件可用 `Rule`。
+- **联动**　每个视图可以忽略任意已注册维度。可预览进出行、解释某一行被哪些条件排除、给空结果寻找放宽方案，并为多个前端分别读取分组变化。
+- **统计**　计数、和、极值、均值、分位数、Top-K、精确去重、直方图、透视表、层级汇总、时间序列、配对统计、自定义可撤销聚合。
+- **数据维护**　追加、替换、删除、按主键批量更新、快照比较、查询书签、撤销重做和索引一致性检查。
+
+## 适用范围与代价
+
+单进程内存计算，最多 64 个筛选维度。记录本身按引用共享，访问函数应稳定且无副作用。不要在聚合回调中修改同一实例。金额请使用最小单位整数，调用方需保证和与中间结果在 Int64 范围内。报表层使用 Double，超大整数的精确展示请使用源分组和 `Schema::format`。
+
+适合重复小幅调整条件的交互。大范围跳转可能比扫描慢。删除或修改已有记录会重建索引，纯追加会合并排序后的新数据。库不提供存储、并发事务、时区换算或绘图组件。详见 [接口语义](docs/guide.md) 和 [实现、复杂度与实测](docs/design.md)。
+
+## 测试和贡献
+
+```sh
+moon fmt --check
+moon info
+git diff --exit-code
+moon test --target wasm
+moon test --target wasm-gc
+moon test --target js
+moon test --target native
+moon coverage analyze -p zlhahaha/mooncrossfilter
+moon coverage analyze -p zlhahaha/mooncrossfilter/table
+moon coverage analyze -p zlhahaha/mooncrossfilter/report
+node tools/size.mjs
+```
+
+Native 依赖本地 C 工具链，JS 使用 Node.js。提交前同步生成的接口文件。单元测试之外，[1,000 轮扫描对照](differential_test.mbt) 和 [500 轮混合事务](scenario_test.mbt) 使用固定种子，可复现失败。覆盖率按包统计，示例由 CI 单独运行。
+
+## 参考与许可
+
+采用 [Apache-2.0](LICENSE)。本项目独立实现，概念参考 [Crossfilter](https://github.com/crossfilter/crossfilter)（[Apache-2.0](https://github.com/crossfilter/crossfilter/blob/master/LICENSE)）与 [Vega CrossFilter](https://vega.github.io/vega/docs/transforms/crossfilter/)（[Vega 许可](https://github.com/vega/vega/blob/main/LICENSE)）。未移植上述项目的代码，也不捆绑其数据或运行时。示例均为合成数据。
+
+与 [MoonDash](https://github.com/moonbitstack/moondash) 的图表选区和 [moondata](https://github.com/moonbitstack/moondata) 的表格分组存在功能交集。本库独立维护跨交互的行索引、各视图的排除条件和可撤销统计，可由不同界面共享同一批数据。

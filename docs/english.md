@@ -1,0 +1,33 @@
+# MoonCrossfilter
+
+A pure MoonBit library for linked analytics. Register categorical, tag or numeric dimensions on immutable rows. Apply filters as a batch. Each live view decides which filters it ignores, so a color chart can keep showing alternatives while the results list shows only red products.
+
+Install with `moon add zlhahaha/mooncrossfilter`. Copy [the example manifest](../examples/shop/moon.pkg) and [main program](../examples/shop/main.mbt) into an executable package. The example returns one matching product and three available colors.
+
+From a checkout with MoonBit 1.0.0-rc3 or later, run the following commands.
+
+```sh
+moon check --deny-warn
+moon build
+moon test
+moon run examples/shop
+moon run examples/orders
+moon build --release --target js examples/dashboard
+node web/package.mjs
+```
+
+Open `_build/demo.html` locally. The dashboard uses 12,000 synthetic orders. Only the browser bridge and display use JavaScript. Node.js is needed to package the single-file demo.
+
+## Data model
+
+- All ranges are half-open. Any clears a filter. OneOf with no choices matches nothing. AllOf and NoneOf accept every row when their arguments are empty.
+- Groups retain zero bins while the source still has the key. Snapshot results are detached. Release views with detach, custom reducers with unsubscribe and chart cursors with unwatch.
+- Append preserves source positions. Deletion and replacement rebuild indexes. Compare different source generations by application key.
+- Use the [table package](../table/pkg.generated.mbti) for typed JSON and NDJSON. Strict import rejects the entire batch on row errors. Decimal strings in Fixed columns are converted to exact signed 64-bit units.
+- The [report package](../report/pkg.generated.mbti) operates on immutable snapshots. It supports composite lookups, weighted summaries, reshaping, derived metrics and partitioned windows. Analytical fields use Double.
+
+## Limits
+
+One in-memory cube supports 64 dimensions. Use pure projections and immutable records. Never re-enter the cube from callbacks. Keep exact sums within Int64. Small changes benefit most from indexing. Large jumps can cost more than scanning. Run `moon run examples/compare --release --target js` to compare both cases.
+
+See the [public API](../pkg.generated.mbti), [tests](../scenario_test.mbt) and [license](../LICENSE).
