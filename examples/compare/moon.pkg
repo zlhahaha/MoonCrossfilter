@@ -1,0 +1,6 @@
+import {
+  "moonbitlang/core/bench",
+  "zlhahaha/mooncrossfilter" @cf,
+}
+
+pkgtype(kind: "executable")

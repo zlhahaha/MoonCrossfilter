@@ -33,6 +33,7 @@ jobs:
           moon run examples/shop
           moon run examples/logs
           moon run examples/sales
+          moon run examples/compare --target js --release
       - name: Build and exercise standalone dashboard
         run: |
           moon build --release --target js examples/dashboard
@@ -41,3 +42,4 @@ jobs:
         with:
           name: MoonCrossfilter-demo
           path: _build/demo.html
+
