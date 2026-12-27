@@ -47,9 +47,12 @@ pub fn[T] Cube::replace(Self[T], Array[T]) -> Unit
 pub fn[T] Cube::reset(Self[T]) -> Change raise FilterError
 pub fn[T] Cube::select(Self[T], String, Filter) -> Change raise FilterError
 pub fn[T] Cube::size(Self[T]) -> Int32
+pub fn[T] Cube::tags(Self[T], String, (T) -> Array[String]) -> Unit raise FilterError
 
 pub(all) enum Filter {
   Any
+  AllOf(Array[String])
+  NoneOf(Array[String])
   OneOf(Array[String])
   Range(Int32, Int32)
 }

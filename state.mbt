@@ -3,10 +3,7 @@
 pub fn[T] Cube::filters(self : Cube[T]) -> Array[(String, Filter)] {
   let saved = []
   for name, a in self.axes {
-    let filter = match a.current {
-      OneOf(xs) => OneOf(xs.copy())
-      other => other
-    }
+    let filter = a.current.clone_filter()
     saved.push((name, filter))
   }
   saved.sort_by((a, b) => a.0.compare(b.0))

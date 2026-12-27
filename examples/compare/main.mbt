@@ -1,5 +1,6 @@
 // Same 100,000 rows, fixed 200-key window, 10 aggregate bins.
 // Measure steady state separately from index construction.
+
 ///|
 fn main {
   let rows = Array::makei(100000, i => (i * 7919 % 1000, i % 10, i % 37))

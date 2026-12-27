@@ -16,6 +16,14 @@ pub fn[T] Cube::append(self : Cube[T], rows : Array[T]) -> Unit {
   for a in self.axes.values() {
     a.index.ingest(rows, base)
     match (a.index, a.current) {
+      (Tags(_, data), filter) => {
+        let accept = tag_predicate(filter)
+        for i in 0..<rows.length() {
+          if !accept(data.rows[base + i]) {
+            masks[i] = masks[i] | a.bit
+          }
+        }
+      }
       (Labels(key, _), OneOf(_)) => {
         let set = choices(a.current).unwrap()
         for i, row in rows {
@@ -52,6 +60,10 @@ pub fn[T] Cube::append(self : Cube[T], rows : Array[T]) -> Unit {
 pub fn[T] Cube::replace(self : Cube[T], rows : Array[T]) -> Unit {
   for a in self.axes.values() {
     match a.index {
+      Tags(_, data) => {
+        data.rows.clear()
+        data.postings.clear()
+      }
       Labels(_, b) => b.clear()
       Numbers(_, s) => s.clear()
     }

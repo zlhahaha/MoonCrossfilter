@@ -1,0 +1,23 @@
+///|
+test "overlapping tags, duplicates and untagged records" {
+  let c = @mooncrossfilter.Cube::new([["a", "b", "b"], ["a"], ["b"], [], ["c"]])
+  c.tags("tags", x => x)
+  assert_true(c.select("tags", OneOf(["b", "a"])).exited == 2)
+  assert_true(c.select("tags", AllOf(["a", "b"])).exited == 2)
+  assert_true(c.count() == 1)
+  let both = c.filters()
+  assert_true(c.select("tags", NoneOf(["a", "b"])).touched == 3)
+  c.append([[], ["a", "b"]])
+  assert_true(c.count() == 3)
+  let neither = c.filters()
+  ignore(c.apply(both))
+  assert_true(c.count() == 2)
+  ignore(c.apply(neither))
+  assert_true(c.count() == 3)
+  assert_true(c.select("tags", NoneOf(["a"])).entered == 1)
+  c.replace([["a"], [], ["a", "b"]])
+  assert_true(c.count() == 1)
+  assert_true(c.select("tags", AllOf([])).entered == 2)
+  assert_true(c.select("tags", OneOf([])).exited == 3)
+  assert_true(c.reset().entered == 3)
+}

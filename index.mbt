@@ -2,6 +2,8 @@
 /// Any removes a constraint. OneOf([]) selects nothing. Range is [lo, hi).
 pub(all) enum Filter {
   Any
+  AllOf(Array[String])
+  NoneOf(Array[String])
   OneOf(Array[String])
   Range(Int32, Int32)
 }
@@ -18,6 +20,7 @@ pub(all) suberror FilterError {
 
 ///|
 priv enum Index[T] {
+  Tags((T) -> Array[String], TagIndex)
   Labels((T) -> String, Map[String, Array[Int32]])
   Numbers((T) -> Int32, Array[(Int32, Int32)])
 }
@@ -32,6 +35,10 @@ priv struct Axis[T] {
 ///|
 fn[T] Index::ingest(self : Index[T], rows : Array[T], base : Int32) -> Unit {
   match self {
+    Tags(f, data) =>
+      for i, row in rows {
+        data.insert(base + i, f(row))
+      }
     Labels(f, buckets) =>
       for i, row in rows {
         buckets.get_or_init(f(row), () => []).push(base + i)
@@ -89,6 +96,7 @@ fn[T] Axis::validate(
   next : Filter,
 ) -> Unit raise FilterError {
   match (self.index, next) {
+    (Tags(_, _), OneOf(_) | AllOf(_) | NoneOf(_)) => ()
     (_, Any) | (Labels(_, _), OneOf(_)) => ()
     (Numbers(_, _), Range(a, b)) => if a > b { raise Reversed(name) }
     _ => raise WrongKind(name)
@@ -104,6 +112,7 @@ fn[T] Axis::delta(
   visit : (Int32) -> Unit,
 ) -> Unit {
   match self.index {
+    Tags(_, data) => data.changes(self.current, next, visit)
     Numbers(_, data) => {
       let (a, b) = bounds(data, self.current)
       let (c, d) = bounds(data, next)
@@ -152,7 +161,6 @@ fn[T] Axis::delta(
     }
   }
   self.current = match next {
-    OneOf(xs) => OneOf(xs.copy())
-    _ => next
+    f => f.clone_filter()
   }
 }
