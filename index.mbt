@@ -26,6 +26,7 @@ pub(all) suberror FilterError {
   UnsupportedVersion(Int32)
   SchemaMismatch(String)
   HistoryConflict
+  DifferentSource
 }
 
 ///|
@@ -57,7 +58,14 @@ fn[T] Index::ingest(self : Index[T], rows : Array[T], base : Int32) -> Unit {
       for i, row in rows {
         data.insert(base + i, f(row))
       }
-      data.sorted.sort_by((a, b) => a.0.compare(b.0))
+      data.sorted.sort_by((a, b) => {
+        let cmp = a.0.compare(b.0)
+        if cmp == 0 {
+          a.1.compare(b.1)
+        } else {
+          cmp
+        }
+      })
     }
   }
 }

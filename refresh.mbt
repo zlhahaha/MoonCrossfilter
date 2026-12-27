@@ -80,6 +80,8 @@ pub fn[T] Cube::replace(self : Cube[T], rows : Array[T]) -> Unit {
   for handler in self.listeners {
     (handler.reset)()
   }
+  self.generation.val = false
+  self.generation = Ref(true)
   self.rows.clear()
   self.masks.clear()
   self.selected = 0

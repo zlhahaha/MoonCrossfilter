@@ -25,6 +25,7 @@ pub(all) suberror FilterError {
   UnsupportedVersion(Int32)
   SchemaMismatch(String)
   HistoryConflict
+  DifferentSource
 }
 
 // Types and methods
@@ -97,11 +98,33 @@ pub(all) struct Choice {
   source : Int32
 }
 
+type Cohort[T]
+pub fn[T] Cohort::combine(Self[T], Self[T], SetOp) -> Self[T] raise FilterError
+pub fn[T] Cohort::compare_groups(Self[T], Self[T], (T) -> String, measure? : (T) -> Int64) -> Array[Comparison]
+pub fn[T] Cohort::contains(Self[T], Int32) -> Bool
+pub fn[T] Cohort::count(Self[T]) -> Int32
+pub fn[T] Cohort::indices(Self[T]) -> Array[Int32]
+pub fn[T] Cohort::is_current(Self[T]) -> Bool
+pub fn[T] Cohort::overlap(Self[T], Self[T]) -> Overlap raise FilterError
+pub fn[T] Cohort::rows(Self[T]) -> Array[T]
+
+pub(all) struct Comparison {
+  key : String
+  baseline : Bin
+  current : Bin
+  baseline_share : Double?
+  current_share : Double?
+}
+pub fn Comparison::growth(Self) -> Double?
+pub fn Comparison::mean_change(Self) -> Double?
+pub fn Comparison::share_change(Self) -> Double?
+
 type Cube[T]
 pub fn[T] Cube::append(Self[T], Array[T]) -> Unit
 pub fn[T] Cube::apply(Self[T], Array[(String, Filter)]) -> Change raise FilterError
 pub fn[T] Cube::bookmark(Self[T]) -> Bookmark
 pub fn[T] Cube::category(Self[T], String, (T) -> String) -> Unit raise FilterError
+pub fn[T] Cube::cohort(Self[T], ignore? : Array[String]) -> Cohort[T] raise FilterError
 pub fn[T] Cube::count(Self[T]) -> Int32
 pub fn[T] Cube::detach(Self[T], View[T]) -> Bool
 pub fn[T] Cube::distinct(Self[T], (T) -> String, ignore? : Array[String]) -> Live[Int32] raise FilterError
@@ -129,6 +152,7 @@ pub fn[T] Cube::replace(Self[T], Array[T]) -> Unit
 pub fn[T] Cube::reset(Self[T]) -> Change raise FilterError
 pub fn[T] Cube::restore(Self[T], Bookmark) -> Change raise FilterError
 pub fn[T] Cube::rollup(Self[T], (T) -> Array[String], measure? : (T) -> Int64, ignore? : Array[String]) -> Live[Tree] raise FilterError
+pub fn[T] Cube::scenario(Self[T], Array[(String, Filter)], ignore? : Array[String]) -> Cohort[T] raise FilterError
 pub fn[T] Cube::select(Self[T], String, Filter) -> Change raise FilterError
 pub fn[T] Cube::size(Self[T]) -> Int32
 pub fn[T] Cube::tag_counts(Self[T], (T) -> Array[String], ignore? : Array[String]) -> Live[Map[String, Int32]] raise FilterError
@@ -258,6 +282,14 @@ pub(all) enum Order {
   Maximum
 }
 
+pub(all) struct Overlap {
+  retained : Int32
+  lost : Int32
+  gained : Int32
+  jaccard : Double?
+  retention : Double?
+}
+
 type Pivot
 pub fn Pivot::cell(Self, String, String) -> Bin?
 pub fn Pivot::column_keys(Self) -> Array[String]
@@ -283,6 +315,13 @@ pub(all) struct Relaxation {
   clear : Array[String]
   recovered : Int32
   direct : Int32
+}
+
+pub(all) enum SetOp {
+  Union
+  Intersection
+  Difference
+  Exclusive
 }
 
 type Tree

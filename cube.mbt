@@ -1,6 +1,7 @@
 ///|
 /// In-memory dataset. Use immutable records and pure projections.
 struct Cube[T] {
+  mut generation : Ref[Bool]
   rows : Array[T]
   masks : Array[UInt64]
   axes : Map[String, Axis[T]]
@@ -13,6 +14,7 @@ struct Cube[T] {
 /// Copy the row array; records themselves are shared.
 pub fn[T] Cube::new(rows : Array[T]) -> Cube[T] {
   {
+    generation: Ref(true),
     rows: rows.copy(),
     masks: Array::make(rows.length(), 0UL),
     axes: {},
