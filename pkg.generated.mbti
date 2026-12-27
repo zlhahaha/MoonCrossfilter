@@ -89,6 +89,14 @@ pub(all) struct Change {
   exited : Int32
 }
 
+pub(all) struct Choice {
+  label : String
+  selected : Bool
+  available : Int32
+  matching : Int32
+  source : Int32
+}
+
 type Cube[T]
 pub fn[T] Cube::append(Self[T], Array[T]) -> Unit
 pub fn[T] Cube::apply(Self[T], Array[(String, Filter)]) -> Change raise FilterError
@@ -99,6 +107,7 @@ pub fn[T] Cube::detach(Self[T], View[T]) -> Bool
 pub fn[T] Cube::distinct(Self[T], (T) -> String, ignore? : Array[String]) -> Live[Int32] raise FilterError
 pub fn[T] Cube::distribution(Self[T], (T) -> Int64, ignore? : Array[String]) -> Live[Distribution] raise FilterError
 pub fn[T] Cube::excluded_by(Self[T], Int32) -> Array[String]?
+pub fn[T] Cube::facets(Self[T], String, search? : String, offset? : Int32, limit? : Int32, order? : FacetOrder, pin? : Bool, hide_empty? : Bool, ignore? : Array[String]) -> Facets raise FilterError
 pub fn[T] Cube::filters(Self[T]) -> Array[(String, Filter)]
 pub fn[T] Cube::group(Self[T], (T) -> String, measure? : (T) -> Int64, ignore? : Array[String]) -> View[T] raise FilterError
 pub fn[T] Cube::histogram(Self[T], Buckets, (T) -> Int32?, ignore? : Array[String]) -> Live[Histogram] raise FilterError
@@ -108,6 +117,7 @@ pub fn[T] Cube::moments(Self[T], (T) -> (Double, Double)?, ignore? : Array[Strin
 pub fn[T] Cube::new(Array[T]) -> Self[T]
 pub fn[T] Cube::number(Self[T], String, (T) -> Int32) -> Unit raise FilterError
 pub fn[T] Cube::optional_number(Self[T], String, (T) -> Int32?) -> Unit raise FilterError
+pub fn[T] Cube::ordered(Self[T], String, Int32, Int32, descending? : Bool, nulls? : NullOrder, ignore? : Array[String]) -> Array[Hit[T]] raise FilterError
 pub fn[T] Cube::page(Self[T], Int32, Int32, ignore? : Array[String]) -> Array[T] raise FilterError
 pub fn[T] Cube::pivot(Self[T], (T) -> String, (T) -> String, measure? : (T) -> Int64, ignore? : Array[String]) -> Live[Pivot] raise FilterError
 pub fn[T] Cube::preview(Self[T], Array[(String, Filter)], ignore? : Array[String]) -> Preview raise FilterError
@@ -123,6 +133,7 @@ pub fn[T] Cube::select(Self[T], String, Filter) -> Change raise FilterError
 pub fn[T] Cube::size(Self[T]) -> Int32
 pub fn[T] Cube::tag_counts(Self[T], (T) -> Array[String], ignore? : Array[String]) -> Live[Map[String, Int32]] raise FilterError
 pub fn[T] Cube::tags(Self[T], String, (T) -> Array[String]) -> Unit raise FilterError
+pub fn[T] Cube::toggle_filter(Self[T], String, String, clear_empty? : Bool) -> Filter raise FilterError
 pub fn[T, R] Cube::unsubscribe(Self[T], Live[R]) -> Bool
 
 type Distribution
@@ -139,6 +150,19 @@ pub fn Distribution::nth(Self, Int32) -> Int64?
 pub fn Distribution::quantile(Self, Double) -> Double?
 pub fn Distribution::rank(Self, Int64, inclusive? : Bool) -> Int32
 pub fn Distribution::trimmed_mean(Self, Double) -> Double?
+
+pub(all) enum FacetOrder {
+  Available
+  Source
+  Label
+}
+
+pub(all) struct Facets {
+  choices : Array[Choice]
+  total_labels : Int32
+  available_rows : Int32
+  untagged : Int32
+}
 
 #derive(Eq, @json.FromJson, @json.ToJson)
 pub(all) enum Family {
@@ -184,6 +208,12 @@ pub fn[T] History::redo_count(Self[T]) -> Int32
 pub fn[T] History::undo(Self[T]) -> Change? raise FilterError
 pub fn[T] History::undo_count(Self[T]) -> Int32
 
+pub(all) struct Hit[T] {
+  index : Int32
+  value : Int32?
+  row : T
+}
+
 pub(all) struct Impact {
   name : String
   family : Family
@@ -214,6 +244,12 @@ pub fn Moments::omitted(Self) -> Int32
 pub fn Moments::push(Self, Double, Double) -> Self
 pub fn Moments::trend(Self) -> Trend?
 pub fn Moments::variances(Self, sample? : Bool) -> (Double, Double)?
+
+pub(all) enum NullOrder {
+  First
+  Last
+  Omit
+}
 
 pub(all) enum Order {
   Count
