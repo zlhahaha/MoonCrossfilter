@@ -58,3 +58,17 @@ test "all 64 bits are independent" {
   assert_true(c.records(ignore=["0"]).is_empty())
   assert_true(c.records(ignore=["63", "0"]) == [0])
 }
+
+///|
+test "restore range and unconstrained axis after exploring alternatives" {
+  let c = @mooncrossfilter.Cube::new([1, 2, 3, 4])
+  c.number("b", x => x)
+  c.category("a", x => x.to_string())
+  ignore(c.select("b", Range(2, 4)))
+  let state = c.filters()
+  assert_true(state[0].0 == "a" && state[0].1 is Any)
+  ignore(c.apply([("b", Any), ("a", OneOf([]))]))
+  assert_true(c.count() == 0)
+  ignore(c.apply(state))
+  assert_true(c.records() == [2, 3])
+}
