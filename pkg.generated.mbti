@@ -23,6 +23,12 @@ pub(all) struct Bin {
 }
 pub fn Bin::mean(Self) -> Double?
 
+pub(all) struct Cell {
+  row : String
+  column : String
+  stats : Bin
+}
+
 pub(all) struct Change {
   touched : Int32
   entered : Int32
@@ -43,6 +49,7 @@ pub fn[T] Cube::new(Array[T]) -> Self[T]
 pub fn[T] Cube::number(Self[T], String, (T) -> Int32) -> Unit raise FilterError
 pub fn[T] Cube::optional_number(Self[T], String, (T) -> Int32?) -> Unit raise FilterError
 pub fn[T] Cube::page(Self[T], Int32, Int32, ignore? : Array[String]) -> Array[T] raise FilterError
+pub fn[T] Cube::pivot(Self[T], (T) -> String, (T) -> String, measure? : (T) -> Int64, ignore? : Array[String]) -> Live[Pivot] raise FilterError
 pub fn[T] Cube::records(Self[T], ignore? : Array[String]) -> Array[T] raise FilterError
 pub fn[T, S, R] Cube::reduce(Self[T], () -> S, (S, T) -> S, (S, T) -> S, (S) -> R, ignore? : Array[String]) -> Live[R] raise FilterError
 pub fn[T] Cube::remove_if(Self[T], (T) -> Bool) -> Int32
@@ -71,12 +78,31 @@ type Live[R]
 pub fn[R] Live::active(Self[R]) -> Bool
 pub fn[R] Live::value(Self[R]) -> R
 
+pub(all) enum Margin {
+  ByRow
+  ByColumn
+  Overall
+}
+
 pub(all) enum Order {
   Count
   Sum
   Minimum
   Maximum
 }
+
+type Pivot
+pub fn Pivot::cell(Self, String, String) -> Bin?
+pub fn Pivot::column_keys(Self) -> Array[String]
+pub fn Pivot::column_total(Self, String) -> Bin?
+pub fn Pivot::entries(Self) -> Array[Cell]
+pub fn Pivot::expected(Self, String, String) -> Double?
+pub fn Pivot::lift(Self, String, String) -> Double?
+pub fn Pivot::row_keys(Self) -> Array[String]
+pub fn Pivot::row_total(Self, String) -> Bin?
+pub fn Pivot::share(Self, String, String, Margin) -> Double?
+pub fn Pivot::sum_share(Self, String, String, Margin) -> Double?
+pub fn Pivot::total(Self) -> Bin
 
 type View[T]
 pub fn[T] View::bins(Self[T], include_empty? : Bool) -> Array[Bin]
