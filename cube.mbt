@@ -114,35 +114,15 @@ pub fn[T] Cube::apply(
   self : Cube[T],
   edits : Array[(String, Filter)],
 ) -> Change raise FilterError {
-  let plan = []
-  let mut used = 0UL
-  for edit in edits {
-    let (name, next) = edit
-    let a = self.axis(name)
-    if (used & a.bit) != 0UL {
-      raise Duplicate(name)
-    }
-    a.validate(name, next)
-    used = used | a.bit
-    plan.push((a, next))
-  }
-  // XOR each changed bit once. Save the original mask for a single
-  // before/after transition even if the row crossed several boundaries.
-  let before = Map([])
-  for pair in plan {
-    let (a, next) = pair
-    a.delta(next, i => {
-      let mask = self.masks[i]
-      if !before.contains(i) {
-        before[i] = mask
-      }
-      self.masks[i] = mask ^ a.bit
-    })
+  let plan = self.plan(edits)
+  for pair in plan.constraints {
+    pair.0.current = pair.1.clone_filter()
   }
   let mut entered = 0
   let mut exited = 0
-  for i, old in before {
-    let now = self.masks[i]
+  for i, now in plan.after {
+    let old = self.masks[i]
+    self.masks[i] = now
     for v in self.views {
       v.transition(i, old, now)
     }
@@ -157,7 +137,7 @@ pub fn[T] Cube::apply(
     }
   }
   self.selected += entered - exited
-  { touched: before.length(), entered, exited, }
+  { touched: plan.after.length(), entered, exited, }
 }
 
 ///|

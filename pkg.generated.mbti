@@ -103,14 +103,17 @@ pub fn[T] Cube::filters(Self[T]) -> Array[(String, Filter)]
 pub fn[T] Cube::group(Self[T], (T) -> String, measure? : (T) -> Int64, ignore? : Array[String]) -> View[T] raise FilterError
 pub fn[T] Cube::histogram(Self[T], Buckets, (T) -> Int32?, ignore? : Array[String]) -> Live[Histogram] raise FilterError
 pub fn[T] Cube::history(Self[T], capacity? : Int32) -> History[T]
+pub fn[T] Cube::impacts(Self[T]) -> Array[Impact]
 pub fn[T] Cube::moments(Self[T], (T) -> (Double, Double)?, ignore? : Array[String]) -> Live[Moments] raise FilterError
 pub fn[T] Cube::new(Array[T]) -> Self[T]
 pub fn[T] Cube::number(Self[T], String, (T) -> Int32) -> Unit raise FilterError
 pub fn[T] Cube::optional_number(Self[T], String, (T) -> Int32?) -> Unit raise FilterError
 pub fn[T] Cube::page(Self[T], Int32, Int32, ignore? : Array[String]) -> Array[T] raise FilterError
 pub fn[T] Cube::pivot(Self[T], (T) -> String, (T) -> String, measure? : (T) -> Int64, ignore? : Array[String]) -> Live[Pivot] raise FilterError
+pub fn[T] Cube::preview(Self[T], Array[(String, Filter)], ignore? : Array[String]) -> Preview raise FilterError
 pub fn[T] Cube::records(Self[T], ignore? : Array[String]) -> Array[T] raise FilterError
 pub fn[T, S, R] Cube::reduce(Self[T], () -> S, (S, T) -> S, (S, T) -> S, (S) -> R, ignore? : Array[String]) -> Live[R] raise FilterError
+pub fn[T] Cube::relaxations(Self[T], Int32, candidate_limit? : Int32) -> Array[Relaxation]
 pub fn[T] Cube::remove_if(Self[T], (T) -> Bool) -> Int32
 pub fn[T] Cube::replace(Self[T], Array[T]) -> Unit
 pub fn[T] Cube::reset(Self[T]) -> Change raise FilterError
@@ -181,6 +184,14 @@ pub fn[T] History::redo_count(Self[T]) -> Int32
 pub fn[T] History::undo(Self[T]) -> Change? raise FilterError
 pub fn[T] History::undo_count(Self[T]) -> Int32
 
+pub(all) struct Impact {
+  name : String
+  family : Family
+  active : Bool
+  rejected : Int32
+  recovered : Int32
+}
+
 type Live[R]
 pub fn[R] Live::active(Self[R]) -> Bool
 pub fn[R] Live::value(Self[R]) -> R
@@ -223,6 +234,20 @@ pub fn Pivot::row_total(Self, String) -> Bin?
 pub fn Pivot::share(Self, String, String, Margin) -> Double?
 pub fn Pivot::sum_share(Self, String, String, Margin) -> Double?
 pub fn Pivot::total(Self) -> Bin
+
+pub(all) struct Preview {
+  entered : Array[Int32]
+  exited : Array[Int32]
+  touched : Int32
+  before : Int32
+  after : Int32
+}
+
+pub(all) struct Relaxation {
+  clear : Array[String]
+  recovered : Int32
+  direct : Int32
+}
 
 type Tree
 pub fn Tree::breadcrumb(Self, Array[String]) -> Array[Bin]?

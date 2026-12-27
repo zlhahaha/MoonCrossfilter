@@ -156,5 +156,4 @@ fn[T] Axis::delta(
       }
     }
   }
-  self.current = next.clone_filter()
 }
