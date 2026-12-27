@@ -1,0 +1,6 @@
+import {
+  "zlhahaha/mooncrossfilter/table",
+  "zlhahaha/mooncrossfilter/report",
+}
+
+pkgtype(kind: "executable")

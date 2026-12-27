@@ -7,7 +7,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Install MoonBit
         run: |
           curl --retry 3 -fsSL https://cli.moonbitlang.com/install/unix.sh -o "$RUNNER_TEMP/install.sh"
@@ -26,11 +26,14 @@ jobs:
           git diff --exit-code
       - name: Test additional backends
         run: |
+          moon test --target wasm --deny-warn
+          moon test --target wasm-gc --deny-warn
           moon test --target js --deny-warn
           moon test --target native --deny-warn
       - name: Exercise public examples
         run: |
           moon run examples/shop
+          moon run examples/orders
           moon run examples/logs
           moon run examples/sales
           moon run examples/compare --target js --release
@@ -38,8 +41,13 @@ jobs:
         run: |
           moon build --release --target js examples/dashboard
           node web/package.mjs
+      - name: Report tracked source and package coverage
+        run: |
+          node tools/size.mjs
+          for pkg in zlhahaha/mooncrossfilter{,/report,/table}; do
+            moon coverage analyze -p "$pkg"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: MoonCrossfilter-demo
           path: _build/demo.html
-

@@ -15,6 +15,8 @@ test "profile honors missing values, repeated tags and exact bounds" {
     #|{"id":"a","active":true,"n":1.00000000000000001}
     #|{"id":"b","active":true,"n":"2"}
   let batch = schema.lines(input)
+  let exported = @table.export_rows(batch.rows(partial=true))
+  assert_true(schema.decode(exported).count() == 3)
   let p = batch.profile()
   assert_true(p[0].candidate_key() && p[1].max_frequency == 2)
   assert_true(p[2].maximum == Some("2") && p[3].maximum == Some("1.25"))
