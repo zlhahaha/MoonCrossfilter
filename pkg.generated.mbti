@@ -28,7 +28,23 @@ pub(all) suberror FilterError {
   DifferentSource
 }
 
+pub(all) suberror MutationError {
+  DuplicateSource(String)
+  RepeatedKey(String)
+  AlreadyExists(String)
+  NotFound(String)
+}
+
 // Types and methods
+pub(all) struct Applied {
+  inserted : Array[String]
+  updated : Array[String]
+  deleted : Array[String]
+  selected_before : Int32
+  selected_after : Int32
+  rebuilt : Bool
+}
+
 pub(all) struct Bar {
   lower : Int32?
   upper : Int32?
@@ -103,6 +119,7 @@ pub fn[T] Cohort::combine(Self[T], Self[T], SetOp) -> Self[T] raise FilterError
 pub fn[T] Cohort::compare_groups(Self[T], Self[T], (T) -> String, measure? : (T) -> Int64) -> Array[Comparison]
 pub fn[T] Cohort::contains(Self[T], Int32) -> Bool
 pub fn[T] Cohort::count(Self[T]) -> Int32
+pub fn[T] Cohort::diff_rows(Self[T], Self[T], (T) -> String, (T, T) -> Bool) -> RowDiff[T] raise MutationError
 pub fn[T] Cohort::indices(Self[T]) -> Array[Int32]
 pub fn[T] Cohort::is_current(Self[T]) -> Bool
 pub fn[T] Cohort::overlap(Self[T], Self[T]) -> Overlap raise FilterError
@@ -137,6 +154,7 @@ pub fn[T] Cube::histogram(Self[T], Buckets, (T) -> Int32?, ignore? : Array[Strin
 pub fn[T] Cube::history(Self[T], capacity? : Int32) -> History[T]
 pub fn[T] Cube::impacts(Self[T]) -> Array[Impact]
 pub fn[T] Cube::moments(Self[T], (T) -> (Double, Double)?, ignore? : Array[String]) -> Live[Moments] raise FilterError
+pub fn[T] Cube::mutate(Self[T], (T) -> String, Array[Mutation[T]]) -> Applied raise MutationError
 pub fn[T] Cube::new(Array[T]) -> Self[T]
 pub fn[T] Cube::number(Self[T], String, (T) -> Int32) -> Unit raise FilterError
 pub fn[T] Cube::optional_number(Self[T], String, (T) -> Int32?) -> Unit raise FilterError
@@ -155,6 +173,7 @@ pub fn[T] Cube::rollup(Self[T], (T) -> Array[String], measure? : (T) -> Int64, i
 pub fn[T] Cube::scenario(Self[T], Array[(String, Filter)], ignore? : Array[String]) -> Cohort[T] raise FilterError
 pub fn[T] Cube::select(Self[T], String, Filter) -> Change raise FilterError
 pub fn[T] Cube::size(Self[T]) -> Int32
+pub fn[T] Cube::sync(Self[T], (T) -> String, Array[T], (T, T) -> Bool) -> Applied raise MutationError
 pub fn[T] Cube::tag_counts(Self[T], (T) -> Array[String], ignore? : Array[String]) -> Live[Map[String, Int32]] raise FilterError
 pub fn[T] Cube::tags(Self[T], String, (T) -> Array[String]) -> Unit raise FilterError
 pub fn[T] Cube::toggle_filter(Self[T], String, String, clear_empty? : Bool) -> Filter raise FilterError
@@ -269,6 +288,13 @@ pub fn Moments::push(Self, Double, Double) -> Self
 pub fn Moments::trend(Self) -> Trend?
 pub fn Moments::variances(Self, sample? : Bool) -> (Double, Double)?
 
+pub(all) enum Mutation[T] {
+  Insert(T)
+  Update(T)
+  Put(T)
+  Delete(String)
+}
+
 pub(all) enum NullOrder {
   First
   Last
@@ -315,6 +341,13 @@ pub(all) struct Relaxation {
   clear : Array[String]
   recovered : Int32
   direct : Int32
+}
+
+pub(all) struct RowDiff[T] {
+  inserted : Array[T]
+  removed : Array[T]
+  updated : Array[(T, T)]
+  unchanged : Int32
 }
 
 pub(all) enum SetOp {
