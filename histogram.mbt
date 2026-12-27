@@ -33,20 +33,8 @@ pub fn Buckets::regular(
   width : Int32,
   count : Int32,
 ) -> Buckets raise BucketError {
-  if width <= 0 || count <= 0 {
-    raise InvalidWidth
-  }
-  if count > 1000000 {
-    raise TooManyCuts
-  }
-  let end = origin.to_int64() + width.to_int64() * count.to_int64()
-  if end > 2147483647L {
-    raise Overflow
-  }
-  let cuts = Array::makei(count + 1, i => {
-    (origin.to_int64() + width.to_int64() * i.to_int64()).to_int()
-  })
-  { cuts, }
+  let grid = Timeline::new(origin, width, count)
+  { cuts: Array::makei(count + 1, i => grid.edge(i)), }
 }
 
 ///|

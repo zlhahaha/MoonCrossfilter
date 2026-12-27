@@ -79,14 +79,7 @@ pub fn[T] Cube::records(
   self : Cube[T],
   ignore~ : Array[String] = [],
 ) -> Array[T] raise FilterError {
-  let skip = self.skip_bits(ignore)
-  let out = []
-  for i, mask in self.masks {
-    if (mask & skip) == mask {
-      out.push(self.rows[i])
-    }
-  }
-  out
+  self.page(0, self.size(), ignore~)
 }
 
 ///|

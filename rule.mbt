@@ -106,29 +106,23 @@ fn[T] Cube::predicate_bits(
   axis.validate(name, filter)
   // Use direct postings for positive categorical selections. All labels
   // are already unique per row even for a multi-tag index.
+  fn matching(
+    postings : Map[String, Array[Int32]],
+    keys : Array[String],
+  ) -> Bits {
+    let bits = Bits::new(self.size(), false)
+    for key in keys {
+      if postings.get(key) is Some(ids) {
+        for i in ids {
+          bits.add(i)
+        }
+      }
+    }
+    bits
+  }
   match (axis.index, filter) {
-    (Labels(_, postings), OneOf(keys)) => {
-      let bits = Bits::new(self.size(), false)
-      for key in keys {
-        if postings.get(key) is Some(ids) {
-          for i in ids {
-            bits.add(i)
-          }
-        }
-      }
-      bits
-    }
-    (Tags(_, data), OneOf(keys)) => {
-      let bits = Bits::new(self.size(), false)
-      for key in keys {
-        if data.postings.get(key) is Some(ids) {
-          for id in ids {
-            bits.add(id)
-          }
-        }
-      }
-      bits
-    }
+    (Labels(_, postings), OneOf(keys)) => matching(postings, keys)
+    (Tags(_, data), OneOf(keys)) => matching(data.postings, keys)
     (Numbers(_, data), _) => {
       let bits = Bits::new(self.size(), false)
       if filter.accepts_number(None) {

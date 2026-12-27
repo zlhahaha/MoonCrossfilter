@@ -53,25 +53,18 @@ pub fn Batch::bind(
   if dimensions.length() > 64 {
     raise TooManyIndexes
   }
-  let seen = Map([])
-  let specs = []
+  // Register on an empty cube so all validation precedes indexing rows.
+  let engine = @cf.Cube::new([])
   for name in dimensions {
-    if seen.contains(name) {
-      raise DuplicateIndex(name)
-    }
-    seen[name] = true
     let spec = self.schema.columns[self.schema.index(name)]
     if spec.kind is Fixed(_) {
       raise WrongType(name)
     }
-    specs.push(spec)
-  }
-  let engine = @cf.Cube::new(rows)
-  for spec in specs {
     register(engine, spec) catch {
-      _ => raise DuplicateIndex(spec.name)
+      _ => raise DuplicateIndex(name)
     }
   }
+  engine.append(rows)
   { schema: self.schema, engine, }
 }
 
