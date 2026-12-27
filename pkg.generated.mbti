@@ -4,6 +4,13 @@ package "zlhahaha/mooncrossfilter"
 // Values
 
 // Errors
+pub(all) suberror BucketError {
+  UnsortedCut(Int32)
+  InvalidWidth
+  TooManyCuts
+  Overflow
+}
+
 pub(all) suberror FilterError {
   Unknown(String)
   Duplicate(String)
@@ -13,6 +20,14 @@ pub(all) suberror FilterError {
 }
 
 // Types and methods
+pub(all) struct Bar {
+  lower : Int32?
+  upper : Int32?
+  count : Int32
+  sum : Int64
+  cumulative : Int32
+}
+
 #derive(Eq)
 pub(all) struct Bin {
   key : String
@@ -32,6 +47,13 @@ pub(all) struct BoxPlot {
   lower_outliers : Int32
   upper_outliers : Int32
 }
+
+type Buckets
+pub fn Buckets::filter(Self, Int32) -> Filter?
+pub fn Buckets::length(Self) -> Int32
+pub fn Buckets::locate(Self, Int32) -> Int32
+pub fn Buckets::new(Array[Int32]) -> Self raise BucketError
+pub fn Buckets::regular(Int32, Int32, Int32) -> Self raise BucketError
 
 pub(all) struct Cell {
   row : String
@@ -56,6 +78,7 @@ pub fn[T] Cube::distribution(Self[T], (T) -> Int64, ignore? : Array[String]) -> 
 pub fn[T] Cube::excluded_by(Self[T], Int32) -> Array[String]?
 pub fn[T] Cube::filters(Self[T]) -> Array[(String, Filter)]
 pub fn[T] Cube::group(Self[T], (T) -> String, measure? : (T) -> Int64, ignore? : Array[String]) -> View[T] raise FilterError
+pub fn[T] Cube::histogram(Self[T], Buckets, (T) -> Int32?, ignore? : Array[String]) -> Live[Histogram] raise FilterError
 pub fn[T] Cube::new(Array[T]) -> Self[T]
 pub fn[T] Cube::number(Self[T], String, (T) -> Int32) -> Unit raise FilterError
 pub fn[T] Cube::optional_number(Self[T], String, (T) -> Int32?) -> Unit raise FilterError
@@ -104,6 +127,14 @@ pub(all) struct Frequency {
   value : Int64
   count : Int32
 }
+
+type Histogram
+pub fn Histogram::at(Self, Int32) -> Bar
+pub fn Histogram::bars(Self) -> Array[Bar]
+pub fn Histogram::count(Self) -> Int32
+pub fn Histogram::distance(Self, Self) -> Double?
+pub fn Histogram::missing(Self) -> Int32
+pub fn Histogram::shift(Self, Self) -> Array[Double]?
 
 type Live[R]
 pub fn[R] Live::active(Self[R]) -> Bool
