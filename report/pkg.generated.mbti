@@ -24,6 +24,25 @@ pub(all) suberror ReportError {
 }
 
 // Types and methods
+pub(all) enum Analytic {
+  RowNumber
+  Rank
+  DenseRank
+  PercentRank
+  CumulativeFraction
+  Lag(String, Int32)
+  Lead(String, Int32)
+  RunningTotal(String)
+  MovingMean(String, Int32, Int32)
+  MovingTotal(String, Int32, Int32)
+  MovingCount(String, Int32)
+  Proportion(String)
+  StandardScore(String)
+  ForwardFill(String)
+  BackwardFill(String)
+  Interpolate(String)
+}
+
 pub(all) enum Field {
   Labels(Array[String])
   Numbers(Array[Double?])
@@ -70,6 +89,7 @@ pub fn Frame::top_each(Self, Array[String], Array[Sort], Int32, include_ties? : 
 pub fn Frame::unique(Self, Array[String], order? : Array[Sort]) -> Self raise ReportError
 pub fn Frame::values(Self, String) -> Array[Double?] raise ReportError
 pub fn Frame::where_in(Self, String, Array[String]) -> Self raise ReportError
+pub fn Frame::window(Self, Array[String], Array[Sort]) -> WindowPlan raise ReportError
 pub fn Frame::windows(Array[@mooncrossfilter.Window]) -> Self raise ReportError
 
 pub(all) struct Sort {
@@ -77,6 +97,9 @@ pub(all) struct Sort {
   descending : Bool
   nulls_first : Bool
 }
+
+type WindowPlan
+pub fn WindowPlan::compute(Self, Array[(String, Analytic)]) -> Frame raise ReportError
 
 // Type aliases
 
