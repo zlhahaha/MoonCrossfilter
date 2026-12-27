@@ -28,11 +28,31 @@ pub(all) enum Field {
   Numbers(Array[Double?])
 }
 
+pub(all) enum Formula {
+  Field(String)
+  Constant(Double)
+  Plus(Formula, Formula)
+  Minus(Formula, Formula)
+  Times(Formula, Formula)
+  Ratio(Formula, Formula)
+  ChangeFrom(Formula, Formula)
+  Smaller(Formula, Formula)
+  Larger(Formula, Formula)
+  Fallback(Formula, Formula)
+  Absolute(Formula)
+  Root(Formula)
+  Negative(Formula)
+  Bound(Formula, Double, Double)
+}
+
 type Frame
 pub fn Frame::add(Self, String, Field) -> Self raise ReportError
+pub fn Frame::band(Self, String, String, Array[Double], Array[String], missing~ : String) -> Self raise ReportError
 pub fn Frame::bins(Array[@mooncrossfilter.Bin]) -> Self raise ReportError
 pub fn Frame::columns(Self) -> Array[String]
 pub fn Frame::comparisons(Array[@mooncrossfilter.Comparison]) -> Self raise ReportError
+pub fn Frame::derive_many(Self, Array[(String, Formula)]) -> Self raise ReportError
+pub fn Frame::derive_metric(Self, String, Formula) -> Self raise ReportError
 pub fn Frame::having(Self, String, (Double?) -> Bool) -> Self raise ReportError
 pub fn Frame::histogram(@mooncrossfilter.Histogram) -> Self raise ReportError
 pub fn Frame::json(Self) -> @json.Json
@@ -42,6 +62,7 @@ pub fn Frame::new(Array[(String, Field)]) -> Self raise ReportError
 pub fn Frame::page(Self, Int32, Int32) -> Self
 pub fn Frame::pivot(@mooncrossfilter.Pivot) -> Self raise ReportError
 pub fn Frame::project(Self, Array[String]) -> Self raise ReportError
+pub fn Frame::rescale(Self, String, String, low? : Double, high? : Double) -> Self raise ReportError
 pub fn Frame::values(Self, String) -> Array[Double?] raise ReportError
 pub fn Frame::where_in(Self, String, Array[String]) -> Self raise ReportError
 pub fn Frame::windows(Array[@mooncrossfilter.Window]) -> Self raise ReportError
