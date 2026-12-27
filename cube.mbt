@@ -4,6 +4,7 @@ struct Cube[T] {
   rows : Array[T]
   masks : Array[UInt64]
   axes : Map[String, Axis[T]]
+  views : Array[View[T]]
   mut selected : Int32
 }
 
@@ -14,6 +15,7 @@ pub fn[T] Cube::new(rows : Array[T]) -> Cube[T] {
     rows: rows.copy(),
     masks: Array::make(rows.length(), 0UL),
     axes: {},
+    views: [],
     selected: rows.length(),
   }
 }
@@ -124,7 +126,7 @@ pub fn[T] Cube::apply(
   }
   // XOR each changed bit once. Save the original mask for a single
   // before/after transition even if the row crossed several boundaries.
-  let before = {}
+  let before = Map([])
   for pair in plan {
     let (a, next) = pair
     a.delta(next, i => {
@@ -139,6 +141,9 @@ pub fn[T] Cube::apply(
   let mut exited = 0
   for i, old in before {
     let now = self.masks[i]
+    for v in self.views {
+      v.transition(i, old, now)
+    }
     if old == 0UL {
       exited += 1
     }

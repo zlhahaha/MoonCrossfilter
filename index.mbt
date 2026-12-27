@@ -72,7 +72,7 @@ fn bounds(data : Array[(Int32, Int32)], f : Filter) -> (Int32, Int32) {
 fn choices(f : Filter) -> Map[String, Bool]? {
   match f {
     OneOf(xs) => {
-      let s = {}
+      let s = Map([])
       for x in xs {
         s[x] = true
       }
