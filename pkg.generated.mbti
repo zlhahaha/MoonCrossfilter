@@ -139,6 +139,7 @@ pub fn Comparison::share_change(Self) -> Double?
 type Cube[T]
 pub fn[T] Cube::append(Self[T], Array[T]) -> Unit
 pub fn[T] Cube::apply(Self[T], Array[(String, Filter)]) -> Change raise FilterError
+pub fn[T] Cube::audit(Self[T]) -> Fault?
 pub fn[T] Cube::bookmark(Self[T]) -> Bookmark
 pub fn[T] Cube::category(Self[T], String, (T) -> String) -> Unit raise FilterError
 pub fn[T] Cube::cohort(Self[T], ignore? : Array[String]) -> Cohort[T] raise FilterError
@@ -153,6 +154,7 @@ pub fn[T] Cube::group(Self[T], (T) -> String, measure? : (T) -> Int64, ignore? :
 pub fn[T] Cube::histogram(Self[T], Buckets, (T) -> Int32?, ignore? : Array[String]) -> Live[Histogram] raise FilterError
 pub fn[T] Cube::history(Self[T], capacity? : Int32) -> History[T]
 pub fn[T] Cube::impacts(Self[T]) -> Array[Impact]
+pub fn[T] Cube::inventory(Self[T]) -> Inventory
 pub fn[T] Cube::moments(Self[T], (T) -> (Double, Double)?, ignore? : Array[String]) -> Live[Moments] raise FilterError
 pub fn[T] Cube::mutate(Self[T], (T) -> String, Array[Mutation[T]]) -> Applied raise MutationError
 pub fn[T] Cube::new(Array[T]) -> Self[T]
@@ -164,6 +166,7 @@ pub fn[T] Cube::pivot(Self[T], (T) -> String, (T) -> String, measure? : (T) -> I
 pub fn[T] Cube::preview(Self[T], Array[(String, Filter)], ignore? : Array[String]) -> Preview raise FilterError
 pub fn[T] Cube::records(Self[T], ignore? : Array[String]) -> Array[T] raise FilterError
 pub fn[T, S, R] Cube::reduce(Self[T], () -> S, (S, T) -> S, (S, T) -> S, (S) -> R, ignore? : Array[String]) -> Live[R] raise FilterError
+pub fn[T] Cube::reindex(Self[T]) -> Unit
 pub fn[T] Cube::relaxations(Self[T], Int32, candidate_limit? : Int32) -> Array[Relaxation]
 pub fn[T] Cube::remove_if(Self[T], (T) -> Bool) -> Int32
 pub fn[T] Cube::replace(Self[T], Array[T]) -> Unit
@@ -212,6 +215,18 @@ pub(all) enum Family {
   Category
   Numeric
   MultiTag
+}
+
+#derive(Eq)
+pub(all) enum Fault {
+  LabelMismatch(String, Int32)
+  NumberMismatch(String, Int32)
+  TagsMismatch(String, Int32)
+  VisibilityMismatch(Int32)
+  CountMismatch(Int32, Int32)
+  GroupMismatch(Int32, Int32)
+  MeasureMismatch(Int32, Int32)
+  SummaryMismatch(Int32, String)
 }
 
 #derive(Eq, @json.FromJson, @json.ToJson)
@@ -263,6 +278,25 @@ pub(all) struct Impact {
   active : Bool
   rejected : Int32
   recovered : Int32
+}
+
+pub(all) struct IndexReport {
+  name : String
+  family : Family
+  entries : Int32
+  distinct : Int32
+  missing : Int32
+  largest_bucket : Int32
+}
+
+pub(all) struct Inventory {
+  rows : Int32
+  selected : Int32
+  indexes : Array[IndexReport]
+  views : Int32
+  reducers : Int32
+  groups : Int32
+  weight_entries : Int32
 }
 
 type Live[R]
