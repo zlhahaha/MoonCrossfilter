@@ -1,5 +1,6 @@
 ///|
 /// Any removes a constraint. OneOf([]) selects nothing. Range is [lo, hi).
+#derive(Eq, @json.ToJson, @json.FromJson)
 pub(all) enum Filter {
   Any
   AllOf(Array[String])
@@ -21,6 +22,10 @@ pub(all) suberror FilterError {
   WrongKind(String)
   Reversed(String)
   TooManyDimensions
+  InvalidBookmark
+  UnsupportedVersion(Int32)
+  SchemaMismatch(String)
+  HistoryConflict
 }
 
 ///|

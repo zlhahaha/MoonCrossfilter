@@ -1,6 +1,10 @@
 // Generated file, DON'T EDIT IT
 package "zlhahaha/mooncrossfilter"
 
+import {
+  "moonbitlang/core/json",
+}
+
 // Values
 
 // Errors
@@ -17,6 +21,10 @@ pub(all) suberror FilterError {
   WrongKind(String)
   Reversed(String)
   TooManyDimensions
+  InvalidBookmark
+  UnsupportedVersion(Int32)
+  SchemaMismatch(String)
+  HistoryConflict
 }
 
 // Types and methods
@@ -37,6 +45,13 @@ pub(all) struct Bin {
   max : Int64?
 }
 pub fn Bin::mean(Self) -> Double?
+
+#derive(Eq, @json.FromJson, @json.ToJson)
+type Bookmark
+pub fn Bookmark::decode(String) -> Self raise FilterError
+pub fn Bookmark::diff(Self, Self) -> Array[String]
+pub fn Bookmark::edits(Self) -> Array[(String, Filter)]
+pub fn Bookmark::encode(Self) -> String
 
 pub(all) struct BoxPlot {
   low : Int64
@@ -77,6 +92,7 @@ pub(all) struct Change {
 type Cube[T]
 pub fn[T] Cube::append(Self[T], Array[T]) -> Unit
 pub fn[T] Cube::apply(Self[T], Array[(String, Filter)]) -> Change raise FilterError
+pub fn[T] Cube::bookmark(Self[T]) -> Bookmark
 pub fn[T] Cube::category(Self[T], String, (T) -> String) -> Unit raise FilterError
 pub fn[T] Cube::count(Self[T]) -> Int32
 pub fn[T] Cube::detach(Self[T], View[T]) -> Bool
@@ -86,6 +102,7 @@ pub fn[T] Cube::excluded_by(Self[T], Int32) -> Array[String]?
 pub fn[T] Cube::filters(Self[T]) -> Array[(String, Filter)]
 pub fn[T] Cube::group(Self[T], (T) -> String, measure? : (T) -> Int64, ignore? : Array[String]) -> View[T] raise FilterError
 pub fn[T] Cube::histogram(Self[T], Buckets, (T) -> Int32?, ignore? : Array[String]) -> Live[Histogram] raise FilterError
+pub fn[T] Cube::history(Self[T], capacity? : Int32) -> History[T]
 pub fn[T] Cube::moments(Self[T], (T) -> (Double, Double)?, ignore? : Array[String]) -> Live[Moments] raise FilterError
 pub fn[T] Cube::new(Array[T]) -> Self[T]
 pub fn[T] Cube::number(Self[T], String, (T) -> Int32) -> Unit raise FilterError
@@ -97,6 +114,7 @@ pub fn[T, S, R] Cube::reduce(Self[T], () -> S, (S, T) -> S, (S, T) -> S, (S) -> 
 pub fn[T] Cube::remove_if(Self[T], (T) -> Bool) -> Int32
 pub fn[T] Cube::replace(Self[T], Array[T]) -> Unit
 pub fn[T] Cube::reset(Self[T]) -> Change raise FilterError
+pub fn[T] Cube::restore(Self[T], Bookmark) -> Change raise FilterError
 pub fn[T] Cube::rollup(Self[T], (T) -> Array[String], measure? : (T) -> Int64, ignore? : Array[String]) -> Live[Tree] raise FilterError
 pub fn[T] Cube::select(Self[T], String, Filter) -> Change raise FilterError
 pub fn[T] Cube::size(Self[T]) -> Int32
@@ -119,6 +137,14 @@ pub fn Distribution::quantile(Self, Double) -> Double?
 pub fn Distribution::rank(Self, Int64, inclusive? : Bool) -> Int32
 pub fn Distribution::trimmed_mean(Self, Double) -> Double?
 
+#derive(Eq, @json.FromJson, @json.ToJson)
+pub(all) enum Family {
+  Category
+  Numeric
+  MultiTag
+}
+
+#derive(Eq, @json.FromJson, @json.ToJson)
 pub(all) enum Filter {
   Any
   AllOf(Array[String])
@@ -144,6 +170,16 @@ pub fn Histogram::count(Self) -> Int32
 pub fn Histogram::distance(Self, Self) -> Double?
 pub fn Histogram::missing(Self) -> Int32
 pub fn Histogram::shift(Self, Self) -> Array[Double]?
+
+type History[T]
+pub fn[T] History::apply(Self[T], Array[(String, Filter)]) -> Change raise FilterError
+pub fn[T] History::in_sync(Self[T]) -> Bool
+pub fn[T] History::load(Self[T], Bookmark) -> Change raise FilterError
+pub fn[T] History::rebase(Self[T]) -> Unit
+pub fn[T] History::redo(Self[T]) -> Change? raise FilterError
+pub fn[T] History::redo_count(Self[T]) -> Int32
+pub fn[T] History::undo(Self[T]) -> Change? raise FilterError
+pub fn[T] History::undo_count(Self[T]) -> Int32
 
 type Live[R]
 pub fn[R] Live::active(Self[R]) -> Bool
