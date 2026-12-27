@@ -1,0 +1,5 @@
+import {
+  "zlhahaha/mooncrossfilter" @cf,
+}
+
+pkgtype(kind: "executable")

@@ -62,6 +62,7 @@ moon check --deny-warn
 moon build --deny-warn
 moon test --deny-warn
 moon run examples/shop
+moon run examples/refine
 moon run examples/sales
 moon run examples/logs
 moon run examples/orders
@@ -70,8 +71,9 @@ moon run examples/orders
 | 示例 | 可观察的结果 |
 | --- | --- |
 | [商品](examples/shop/main.mbt) | 结果一条，三个颜色都有候选 |
+| [零结果恢复](examples/refine/main.mbt) | 核对放宽条件的预览，保留预算与蓝色，仅移除棉质标签就能找到商品 C |
 | [交易](examples/sales/main.mbt) | 月份筛选、负数退款、追加记录、恢复查询和净额榜 |
-| [日志](examples/logs/main.mbt) | 仅查看 API 故障时，仍能比较数据库服务的最大延迟 |
+| [日志](examples/logs/main.mbt) | 限定时间段及 5xx 故障，比较 API 和数据库的 P95，再用书签在另一实例复查 |
 | [订单报表](examples/orders/main.mbt) | 逐行导入，拒绝金额精度超限的第 5 行。东区 37.50，西区 10.00，西区相对基线增长 25% |
 | [门店看板](examples/dashboard/main.mbt) | 用 12,000 条合成订单联动地区、商品与日期，显示每次操作实际触及的记录数 |
 | [性能对照](examples/compare/main.mbt) | 用 10 万行数据，逐轮对照全表扫描的计数和金额 |
@@ -118,6 +120,7 @@ moon test --target wasm
 moon test --target wasm-gc
 moon test --target js
 moon test --target native
+moon test --target all --release --deny-warn
 moon coverage analyze -p zlhahaha/mooncrossfilter
 moon coverage analyze -p zlhahaha/mooncrossfilter/table
 moon coverage analyze -p zlhahaha/mooncrossfilter/report

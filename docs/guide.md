@@ -33,6 +33,12 @@ ignore(colors.unwatch(cursor))
 
 自定义 reduce 和 group_reduce 的初始值需要每次重新创建，insert 与 retract 需针对多重集合互为逆操作，不能依赖遍历顺序。finish 返回可变容器时应复制。可参考 [分组比率](../grouped.mbt) 和 [回调测试](../live_test.mbt)。
 
+## 统计精度和维护成本
+
+延迟告警可参考 [日志示例](../examples/logs/main.mbt) 的 nearest(0.95)，它取按秩选出的原始观测值。quantile(0.95) 在相邻观测间线性插值，两者在小样本上会有差异。
+
+moments 和 group_moments 为每个不同的有效数对保留出现次数。撤销离群值使二阶矩骤降时，下次读取会从剩余数对合并重算，避免原始偏差掩盖剩余数据的变化。读取成本在这种情况下与不同数对的数量成正比。仍应避免使用使平方项超出 Double 范围的量纲。
+
 ## 临时查询与比较
 
 - query 默认查询整个数据源，selected_only 才叠加当前筛选。count_rule 和 segments 默认在当前筛选内统计，可通过 ignore 放宽。Every 空数组为真，Either 空数组为假。嵌套深度超过 128 会报错。
