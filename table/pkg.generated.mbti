@@ -1,0 +1,113 @@
+// Generated file, DON'T EDIT IT
+package "zlhahaha/mooncrossfilter/table"
+
+import {
+  "moonbitlang/core/json",
+  "zlhahaha/mooncrossfilter",
+}
+
+// Values
+pub fn column(String, Kind, nullable? : Bool) -> Column
+
+pub fn export_rows(Array[Row], lines? : Bool) -> String
+
+// Errors
+pub(all) suberror TableError {
+  EmptySchema
+  DuplicateColumn(String)
+  UnknownColumn(String)
+  BadScale(String)
+  WrongType(String)
+  InvalidDocument
+  RowRejected(Issue)
+  IncompatibleSchema
+  DuplicateIndex(String)
+  TooManyIndexes
+  InvalidKey(String)
+  DuplicateKey(String)
+}
+
+// Types and methods
+type Batch
+pub fn Batch::bind(Self, Array[String], partial? : Bool) -> Table raise TableError
+pub fn Batch::count(Self) -> Int32
+pub fn Batch::issues(Self) -> Array[Issue]
+pub fn Batch::rows(Self, partial? : Bool) -> Array[Row] raise TableError
+pub fn Batch::source_rows(Self) -> Array[Int32]
+
+#derive(Eq)
+pub(all) struct Column {
+  name : String
+  kind : Kind
+  nullable : Bool
+}
+
+pub(all) struct Issue {
+  row : Int32
+  column : String?
+  reason : Reason
+}
+
+#derive(Eq)
+pub(all) enum Kind {
+  Text
+  Flag
+  Integer
+  Decimal
+  Fixed(Int32)
+  Tags
+}
+
+#derive(Eq)
+pub(all) enum Reason {
+  Malformed
+  ExpectedObject
+  MissingRequired
+  UnexpectedField
+  ExpectedText
+  ExpectedBoolean
+  ExpectedInteger
+  ExpectedNumber
+  ExpectedTags
+  InvalidAmount
+}
+
+type Row
+pub fn Row::get(Self, String) -> Value?
+pub fn Row::integer(Self, String) -> Int32?
+pub fn Row::number(Self, String) -> Double?
+pub fn Row::tags(Self, String) -> Array[String]?
+pub fn Row::text(Self, String) -> String?
+pub fn Row::to_object(Self) -> @json.Json
+pub fn Row::units(Self, String) -> Int64?
+
+type Schema
+pub fn Schema::columns(Self) -> Array[Column]
+pub fn Schema::decode(Self, String) -> Batch raise TableError
+pub fn Schema::format(Self, String, Int64) -> String raise TableError
+pub fn Schema::get(Self, String) -> Column?
+pub fn Schema::label(Self, String, missing? : String) -> ((Row) -> String) raise TableError
+pub fn Schema::lines(Self, String) -> Batch
+pub fn Schema::measure(Self, String, missing? : Int64) -> ((Row) -> Int64) raise TableError
+pub fn Schema::new(Array[Column], strict? : Bool) -> Self raise TableError
+
+type Table
+pub fn Table::append(Self, Batch, partial? : Bool) -> Int32 raise TableError
+pub fn Table::cube(Self) -> @mooncrossfilter.Cube[Row]
+pub fn Table::replace(Self, Batch, partial? : Bool) -> Unit raise TableError
+pub fn Table::sync(Self, String, Batch) -> @mooncrossfilter.Applied raise TableError
+
+#derive(Eq)
+pub(all) enum Value {
+  Absent
+  Label(String)
+  Boolean(Bool)
+  Whole(Int32)
+  Real(Double)
+  Units(Int64)
+  List(Array[String])
+}
+
+// Type aliases
+
+// Traits
