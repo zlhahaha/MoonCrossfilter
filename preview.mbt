@@ -8,10 +8,10 @@ priv struct Plan[T] {
 // cube, listeners or views until validation and delta construction finish.
 
 ///|
-fn[T] Cube::plan(
+fn[T] Cube::validate_batch(
   self : Cube[T],
   edits : Array[(String, Filter)],
-) -> Plan[T] raise FilterError {
+) -> Array[(Axis[T], Filter)] raise FilterError {
   let plan = []
   let mut used = 0UL
   for edit in edits {
@@ -25,6 +25,22 @@ fn[T] Cube::plan(
     plan.push((a, next))
   }
 
+  plan
+}
+
+///|
+fn[T] Cube::plan(
+  self : Cube[T],
+  edits : Array[(String, Filter)],
+) -> Plan[T] raise FilterError {
+  self.index_plan(self.validate_batch(edits))
+}
+
+///|
+fn[T] Cube::index_plan(
+  self : Cube[T],
+  plan : Array[(Axis[T], Filter)],
+) -> Plan[T] {
   let after = Transitions::new(self.size())
   for pair in plan {
     let (axis, next) = pair

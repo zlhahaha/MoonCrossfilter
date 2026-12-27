@@ -78,6 +78,7 @@ pub fn[T] Cube::replace(self : Cube[T], rows : Array[T]) -> Unit {
       v.touch(key)
     }
     v.cells.clear()
+    v.shared.clear()
     v.groups.clear()
   }
   for handler in self.listeners {

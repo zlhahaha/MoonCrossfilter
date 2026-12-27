@@ -231,12 +231,12 @@ fn[T] View::check_source(
   for i, row in rows {
     let key = (self.project)(row)
     let value = (self.measure)(row)
-    let (ref_acc, cached, _) = self.cells[i]
+    let cell = self.cells[i]
     guard self.groups.get(key) is Some(actual) &&
-      physical_equal(actual, ref_acc) else {
+      physical_equal(actual, cell.acc) else {
       return Some(GroupMismatch(index, i))
     }
-    if cached != value {
+    if cell.value != value {
       return Some(MeasureMismatch(index, i))
     }
     let stats = expected.get_or_init(key, Expected::empty)

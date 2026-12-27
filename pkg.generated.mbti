@@ -170,6 +170,7 @@ pub fn Comparison::share_change(Self) -> Double?
 type Cube[T]
 pub fn[T] Cube::append(Self[T], Array[T]) -> Unit
 pub fn[T] Cube::apply(Self[T], Array[(String, Filter)]) -> Change raise FilterError
+pub fn[T] Cube::apply_with(Self[T], Array[(String, Filter)], Strategy) -> (Change, Strategy) raise FilterError
 pub fn[T] Cube::audit(Self[T]) -> Fault?
 pub fn[T] Cube::bookmark(Self[T]) -> Bookmark
 pub fn[T] Cube::category(Self[T], String, (T) -> String) -> Unit raise FilterError
@@ -499,6 +500,13 @@ pub(all) enum SetOp {
   Intersection
   Difference
   Exclusive
+}
+
+#derive(Eq)
+pub(all) enum Strategy {
+  Auto
+  Indexed
+  Scan
 }
 
 type Timeline

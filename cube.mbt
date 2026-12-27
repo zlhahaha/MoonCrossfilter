@@ -109,7 +109,11 @@ pub fn[T] Cube::apply(
   self : Cube[T],
   edits : Array[(String, Filter)],
 ) -> Change raise FilterError {
-  let plan = self.plan(edits)
+  self.apply_with(edits, Auto).0
+}
+
+///|
+fn[T] Cube::commit_index(self : Cube[T], plan : Plan[T]) -> Change {
   for pair in plan.constraints {
     pair.0.current = pair.1.clone_filter()
   }

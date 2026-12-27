@@ -5,7 +5,9 @@ struct View[T] {
   project : (T) -> String
   measure : (T) -> Int64
   feeds : Array[Feed]
-  cells : Array[(Acc, Int64, String)]
+  cells : Array[Contribution]
+  shared : Map[(String, Int64), Contribution]
+  pending : Array[Contribution]
   groups : Map[String, Acc]
 }
 
@@ -15,7 +17,18 @@ fn[T] View::add(self : View[T], row : T, mask : UInt64) -> Unit {
   self.touch(key)
   let a = self.groups.get_or_init(key, Acc::empty)
   let x = (self.measure)(row)
-  self.cells.push((a, x, key))
+  // Bound the interning table for high-cardinality measures such as IDs.
+  let cell = match self.shared.get((key, x)) {
+    Some(existing) => existing
+    None => {
+      let fresh = { acc: a, key, value: x, net: 0, queued: false, }
+      if self.shared.length() < 4096 {
+        self.shared[(key, x)] = fresh
+      }
+      fresh
+    }
+  }
+  self.cells.push(cell)
   if (mask & self.skip) == mask {
     a.adjust(x, 1)
   }
@@ -33,9 +46,9 @@ fn[T] View::transition(
   let was = (old & self.skip) == old
   let visible = (now & self.skip) == now
   if was != visible {
-    let (a, x, key) = self.cells[i]
-    self.touch(key)
-    a.adjust(x, if visible { 1 } else { -1 })
+    let cell = self.cells[i]
+    self.touch(cell.key)
+    cell.acc.adjust(cell.value, if visible { 1 } else { -1 })
   }
 }
 
@@ -54,6 +67,8 @@ pub fn[T] Cube::group(
     measure,
     feeds: [],
     cells: [],
+    shared: {},
+    pending: [],
     groups: {},
   }
   for i, row in self.rows {
