@@ -11,7 +11,7 @@
 | number、optional_number、decimal | Range、Windows、Interval、AtLeast、Below、Missing、Present | 区间左闭右开。Windows 取并集，Interval 接收可空 Double 端点。decimal 的非有限值视为缺失 |
 | 所有维度 | Any | 清除约束，包含缺失值 |
 
-`select` 替换一维的约束。`apply` 只修改列出的维度，重复名称、未知名称、反向区间、非有限端点或条件类型不匹配均在提交前报错。`preview` 复用同一份差量计算逻辑，不触发回调。触及行数包括仍被其他条件挡住的行，未必是进入行数和退出行数之和。
+`select` 替换一维的约束。`apply` 只修改列出的维度，重复名称、未知名称、反向区间、非有限端点或条件类型不匹配均在提交前报错。`preview` 通过索引计算预期变化，不触发聚合回调。实际提交时 `apply` 自动选择索引或顺序扫描。两条路径都按最终可见性更新视图。触及行数包括仍被其他条件挡住的行，未必是进入行数和退出行数之和。
 
 `records` 和 `page` 保持源顺序。`ordered` 返回数值索引页，支持空值置首、置尾、排除，相同值按原始位置排列。按字符串排序遵循 MoonBit 的 String 比较规则。记录位置从零开始，导入诊断行号从一开始。
 

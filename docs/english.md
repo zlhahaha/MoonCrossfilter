@@ -28,6 +28,6 @@ Open `_build/demo.html` locally. The dashboard uses 12,000 synthetic orders. Onl
 
 ## Limits
 
-One in-memory cube supports 64 dimensions. Use pure projections and immutable records. Never re-enter the cube from callbacks. Keep exact sums within Int64. Small changes benefit most from indexing. Large jumps can cost more than scanning. Run `moon run examples/compare --release --target js` to compare both cases.
+One in-memory cube supports 64 dimensions. Use pure projections and immutable records. Never re-enter the cube from callbacks. Keep exact sums within Int64. Starting with 0.2.0, select and apply automatically choose indexed updates or a sequential scan based on estimated membership changes. Use `apply_with(edits, Auto)` to inspect the chosen path or pass `Indexed` or `Scan` for controlled comparisons. Run `moon run examples/compare --release --target js` to benchmark all three policies against the same independent reference results.
 
 See the [public API](../pkg.generated.mbti), [tests](../scenario_test.mbt) and [license](../LICENSE).
