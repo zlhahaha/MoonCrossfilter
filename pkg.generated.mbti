@@ -42,6 +42,13 @@ pub(all) suberror MutationError {
 }
 
 // Types and methods
+pub(all) struct Allocation {
+  segment : String
+  eligible : Int32
+  claimed : Int32
+  remaining : Int32
+}
+
 pub(all) struct Applied {
   inserted : Array[String]
   updated : Array[String]
@@ -331,6 +338,12 @@ pub(all) struct IndexReport {
   largest_bucket : Int32
 }
 
+pub(all) struct Intersection {
+  members : Array[String]
+  count : Int32
+  fraction : Double
+}
+
 pub(all) struct Inventory {
   rows : Int32
   selected : Int32
@@ -460,8 +473,10 @@ pub(all) enum Rule {
 }
 
 type Segments
+pub fn Segments::allocate(Self, Array[String]) -> Array[Allocation] raise FilterError
 pub fn Segments::association(Self, String, String) -> Association?
 pub fn Segments::covered(Self) -> Int32
+pub fn Segments::intersections(Self, minimum? : Int32, include_empty? : Bool) -> Array[Intersection]
 pub fn Segments::multiplicity(Self) -> Array[Int32]
 pub fn Segments::pairs(Self, minimum_overlap? : Int32) -> Array[Association]
 pub fn Segments::population(Self) -> Int32
