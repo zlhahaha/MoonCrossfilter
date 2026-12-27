@@ -48,6 +48,13 @@ pub(all) struct BoxPlot {
   upper_outliers : Int32
 }
 
+pub(all) struct Branch {
+  path : Array[String]
+  subtotal : Bin
+  direct : Bin
+  expandable : Bool
+}
+
 type Buckets
 pub fn Buckets::filter(Self, Int32) -> Filter?
 pub fn Buckets::length(Self) -> Int32
@@ -89,6 +96,7 @@ pub fn[T, S, R] Cube::reduce(Self[T], () -> S, (S, T) -> S, (S, T) -> S, (S) -> 
 pub fn[T] Cube::remove_if(Self[T], (T) -> Bool) -> Int32
 pub fn[T] Cube::replace(Self[T], Array[T]) -> Unit
 pub fn[T] Cube::reset(Self[T]) -> Change raise FilterError
+pub fn[T] Cube::rollup(Self[T], (T) -> Array[String], measure? : (T) -> Int64, ignore? : Array[String]) -> Live[Tree] raise FilterError
 pub fn[T] Cube::select(Self[T], String, Filter) -> Change raise FilterError
 pub fn[T] Cube::size(Self[T]) -> Int32
 pub fn[T] Cube::tag_counts(Self[T], (T) -> Array[String], ignore? : Array[String]) -> Live[Map[String, Int32]] raise FilterError
@@ -165,6 +173,15 @@ pub fn Pivot::row_total(Self, String) -> Bin?
 pub fn Pivot::share(Self, String, String, Margin) -> Double?
 pub fn Pivot::sum_share(Self, String, String, Margin) -> Double?
 pub fn Pivot::total(Self) -> Bin
+
+type Tree
+pub fn Tree::breadcrumb(Self, Array[String]) -> Array[Bin]?
+pub fn Tree::children(Self) -> Array[Bin]
+pub fn Tree::direct(Self) -> Bin
+pub fn Tree::drill(Self, (Array[String], Bin) -> Bool) -> Array[Branch]
+pub fn Tree::find(Self, Array[String]) -> Self?
+pub fn Tree::leaves(Self) -> Array[Branch]
+pub fn Tree::total(Self) -> Bin
 
 type View[T]
 pub fn[T] View::bins(Self[T], include_empty? : Bool) -> Array[Bin]
