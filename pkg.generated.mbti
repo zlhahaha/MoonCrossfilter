@@ -51,9 +51,17 @@ pub(all) enum Filter {
   Range(Int32, Int32)
 }
 
+pub(all) enum Order {
+  Count
+  Sum
+  Minimum
+  Maximum
+}
+
 type View[T]
 pub fn[T] View::bins(Self[T], include_empty? : Bool) -> Array[Bin]
 pub fn[T] View::get(Self[T], String) -> Bin?
+pub fn[T] View::top(Self[T], Int32, by? : Order, ascending? : Bool) -> Array[Bin]
 
 // Type aliases
 
