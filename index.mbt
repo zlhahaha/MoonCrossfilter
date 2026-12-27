@@ -1,0 +1,158 @@
+///|
+/// Any removes a constraint. OneOf([]) selects nothing. Range is [lo, hi).
+pub(all) enum Filter {
+  Any
+  OneOf(Array[String])
+  Range(Int32, Int32)
+}
+
+///|
+/// Invalid requests are rejected before any row changes.
+pub(all) suberror FilterError {
+  Unknown(String)
+  Duplicate(String)
+  WrongKind(String)
+  Reversed(String)
+  TooManyDimensions
+}
+
+///|
+priv enum Index[T] {
+  Labels((T) -> String, Map[String, Array[Int32]])
+  Numbers((T) -> Int32, Array[(Int32, Int32)])
+}
+
+///|
+priv struct Axis[T] {
+  bit : UInt64
+  index : Index[T]
+  mut current : Filter
+}
+
+///|
+fn[T] Index::ingest(self : Index[T], rows : Array[T], base : Int32) -> Unit {
+  match self {
+    Labels(f, buckets) =>
+      for i, row in rows {
+        buckets.get_or_init(f(row), () => []).push(base + i)
+      }
+    Numbers(f, sorted) => {
+      for i, row in rows {
+        sorted.push((f(row), base + i))
+      }
+      sorted.sort_by((a, b) => a.0.compare(b.0))
+    }
+  }
+}
+
+///|
+fn lower(data : Array[(Int32, Int32)], x : Int32) -> Int32 {
+  let mut l = 0
+  let mut r = data.length()
+  while l < r {
+    let m = l + (r - l) / 2
+    if data[m].0 < x {
+      l = m + 1
+    } else {
+      r = m
+    }
+  }
+  l
+}
+
+///|
+fn bounds(data : Array[(Int32, Int32)], f : Filter) -> (Int32, Int32) {
+  match f {
+    Range(a, b) => (lower(data, a), lower(data, b))
+    _ => (0, data.length())
+  }
+}
+
+///|
+fn choices(f : Filter) -> Map[String, Bool]? {
+  match f {
+    OneOf(xs) => {
+      let s = {}
+      for x in xs {
+        s[x] = true
+      }
+      Some(s)
+    }
+    _ => None
+  }
+}
+
+///|
+fn[T] Axis::validate(
+  self : Axis[T],
+  name : String,
+  next : Filter,
+) -> Unit raise FilterError {
+  match (self.index, next) {
+    (_, Any) | (Labels(_, _), OneOf(_)) => ()
+    (Numbers(_, _), Range(a, b)) => if a > b { raise Reversed(name) }
+    _ => raise WrongKind(name)
+  }
+}
+
+// Each changed row is emitted once. Overlap and gaps are both skipped.
+
+///|
+fn[T] Axis::delta(
+  self : Axis[T],
+  next : Filter,
+  visit : (Int32) -> Unit,
+) -> Unit {
+  match self.index {
+    Numbers(_, data) => {
+      let (a, b) = bounds(data, self.current)
+      let (c, d) = bounds(data, next)
+      fn difference(l : Int32, r : Int32, x : Int32, y : Int32) -> Unit {
+        for i in l..<r.min(x) {
+          visit(data[i].1)
+        }
+        for i in l.max(y)..<r {
+          visit(data[i].1)
+        }
+      }
+      difference(a, b, c, d)
+      difference(c, d, a, b)
+    }
+    Labels(_, buckets) => {
+      let old = choices(self.current)
+      let fresh = choices(next)
+      fn emit(key : String) -> Unit {
+        if buckets.get(key) is Some(ids) {
+          for id in ids {
+            visit(id)
+          }
+        }
+      }
+      match (old, fresh) {
+        (Some(a), Some(b)) => {
+          for k in a.keys() {
+            if !b.contains(k) {
+              emit(k)
+            }
+          }
+          for k in b.keys() {
+            if !a.contains(k) {
+              emit(k)
+            }
+          }
+        }
+        (Some(s), None) | (None, Some(s)) =>
+          for k in buckets.keys() {
+            if !s.contains(k) {
+              emit(k)
+            }
+          }
+        _ => ()
+      }
+    }
+  }
+  self.current = match next {
+    OneOf(xs) => OneOf(xs.copy())
+    _ => next
+  }
+}

@@ -4,6 +4,13 @@ package "zlhahaha/mooncrossfilter"
 // Values
 
 // Errors
+pub(all) suberror FilterError {
+  Unknown(String)
+  Duplicate(String)
+  WrongKind(String)
+  Reversed(String)
+  TooManyDimensions
+}
 
 // Types and methods
 #derive(Eq)
@@ -15,6 +22,12 @@ pub(all) struct Bin {
   max : Int64?
 }
 pub fn Bin::mean(Self) -> Double?
+
+pub(all) enum Filter {
+  Any
+  OneOf(Array[String])
+  Range(Int32, Int32)
+}
 
 // Type aliases
 
