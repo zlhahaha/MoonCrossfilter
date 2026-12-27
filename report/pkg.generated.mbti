@@ -78,6 +78,7 @@ pub fn Frame::histogram(@mooncrossfilter.Histogram) -> Self raise ReportError
 pub fn Frame::json(Self) -> @json.Json
 pub fn Frame::keys(Self, String) -> Array[String] raise ReportError
 pub fn Frame::length(Self) -> Int32
+pub fn Frame::longer(Self, Array[String], Array[String], key? : String, value? : String, skip_missing? : Bool) -> Self raise ReportError
 pub fn Frame::lookup_metrics(Self, Self, Array[String], Array[(String, String)]) -> Self raise ReportError
 pub fn Frame::new(Array[(String, Field)]) -> Self raise ReportError
 pub fn Frame::ordered(Self, Array[Sort]) -> Self raise ReportError
@@ -85,10 +86,13 @@ pub fn Frame::page(Self, Int32, Int32) -> Self
 pub fn Frame::pivot(@mooncrossfilter.Pivot) -> Self raise ReportError
 pub fn Frame::project(Self, Array[String]) -> Self raise ReportError
 pub fn Frame::rescale(Self, String, String, low? : Double, high? : Double) -> Self raise ReportError
+pub fn Frame::stack(Self, Self) -> Self raise ReportError
+pub fn Frame::summarize(Self, Array[String], Array[(String, Summary)]) -> Self raise ReportError
 pub fn Frame::top_each(Self, Array[String], Array[Sort], Int32, include_ties? : Bool) -> Self raise ReportError
 pub fn Frame::unique(Self, Array[String], order? : Array[Sort]) -> Self raise ReportError
 pub fn Frame::values(Self, String) -> Array[Double?] raise ReportError
 pub fn Frame::where_in(Self, String, Array[String]) -> Self raise ReportError
+pub fn Frame::wider(Self, Array[String], String, String, domain? : Array[String], max_cells? : Int32) -> Self raise ReportError
 pub fn Frame::window(Self, Array[String], Array[Sort]) -> WindowPlan raise ReportError
 pub fn Frame::windows(Array[@mooncrossfilter.Window]) -> Self raise ReportError
 
@@ -96,6 +100,21 @@ pub(all) struct Sort {
   field : String
   descending : Bool
   nulls_first : Bool
+}
+
+pub(all) enum Summary {
+  Rows
+  Observations(String)
+  Missing(String)
+  DistinctLabels(String)
+  Total(String)
+  Average(String)
+  Smallest(String)
+  Largest(String)
+  Quantile(String, Double)
+  Variance(String, Bool)
+  WeightedMean(String, String)
+  Correlation(String, String)
 }
 
 type WindowPlan
