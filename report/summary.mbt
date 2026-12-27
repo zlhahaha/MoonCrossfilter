@@ -121,12 +121,7 @@ fn summarize_single(
         finite(m2 / n.to_double())
       }
     }
-    Average(_) =>
-      if acc.count == 0 {
-        None
-      } else {
-        finite(acc.total() / acc.count.to_double())
-      }
+    Average(_) => if acc.count == 0 { None } else { finite(acc.mean()) }
     _ => if acc.count == 0 { None } else { finite(acc.total()) }
   }
 }

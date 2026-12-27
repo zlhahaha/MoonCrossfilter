@@ -108,13 +108,14 @@ fn offset_values(
 ///|
 priv struct Running {
   mut sum : Double
+  mut scale : Double
   mut residual : Double
   mut count : Int32
 }
 
 ///|
 fn Running::new() -> Running {
-  { sum: 0.0, residual: 0.0, count: 0, }
+  { sum: 0.0, scale: 1.0, residual: 0.0, count: 0, }
 }
 
 ///|
@@ -122,11 +123,21 @@ fn Running::adjust(self : Running, x : Double?, add : Bool) -> Unit {
   guard x is Some(value) else { return }
   self.count += if add { 1 } else { -1 }
   if self.count == 0 {
+    self.scale = 1.0
     self.sum = 0.0
     self.residual = 0.0
     return
   }
-  let term = if add { value } else { -value }
+  let signed = if add { value } else { -value }
+  // Scale by a power of two only on overflow. The maximum number of
+  // finite operands is bounded by Int32. Keeping a finite internal sum
+  // lets later windows recover when the large terms have been removed.
+  if self.scale == 1.0 && (self.sum + signed).is_inf() && !signed.is_inf() {
+    self.scale = 4294967296.0
+    self.sum /= self.scale
+    self.residual /= self.scale
+  }
+  let term = signed / self.scale
   let combined = self.sum + term
   if self.sum.abs() >= term.abs() {
     self.residual += self.sum - combined + term
@@ -138,7 +149,12 @@ fn Running::adjust(self : Running, x : Double?, add : Bool) -> Unit {
 
 ///|
 fn Running::total(self : Running) -> Double {
-  self.sum + self.residual
+  (self.sum + self.residual) * self.scale
+}
+
+///|
+fn Running::mean(self : Running) -> Double {
+  (self.sum + self.residual) / self.count.to_double() * self.scale
 }
 
 ///|
@@ -160,7 +176,7 @@ fn sliding_values(
       out[id] = Some(running.count.to_double())
     } else if running.count >= minimum {
       let value = if op is MovingMean(_, _, _) {
-        running.total() / running.count.to_double()
+        running.mean()
       } else {
         running.total()
       }

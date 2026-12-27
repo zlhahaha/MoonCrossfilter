@@ -192,17 +192,17 @@ pub fn Trend::residual_error(self : Trend) -> Double? {
 
 ///|
 /// Maintain bivariate moments on the selected rows using signed Welford
-/// updates. Use bounded values and allow for ordinary floating point error.
+/// updates. Retain multiplicities for recovery after severe cancellation.
 pub fn[T] Cube::moments(
   self : Cube[T],
   pair : (T) -> (Double, Double)?,
   ignore~ : Array[String] = [],
 ) -> Live[Moments] raise FilterError {
   self.reduce(
-    Moments::empty,
-    (s, r) => s.adjust(pair(r), 1),
-    (s, r) => s.adjust(pair(r), -1),
-    s => s,
+    MomentState::new,
+    (s, r) => s.change(pair(r), 1),
+    (s, r) => s.change(pair(r), -1),
+    MomentState::read,
     ignore~,
   )
 }

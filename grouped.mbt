@@ -87,10 +87,10 @@ pub fn[T] Cube::group_moments(
 ) -> Live[Array[GroupResult[Moments]]] raise FilterError {
   self.group_reduce(
     key,
-    Moments::empty,
-    (s, r) => s.adjust(pair(r), 1),
-    (s, r) => s.adjust(pair(r), -1),
-    s => s,
+    MomentState::new,
+    (s, r) => s.change(pair(r), 1),
+    (s, r) => s.change(pair(r), -1),
+    MomentState::read,
     ignore~,
   )
 }
