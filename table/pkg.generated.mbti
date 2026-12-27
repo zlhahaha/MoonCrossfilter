@@ -31,7 +31,9 @@ pub(all) suberror TableError {
 type Batch
 pub fn Batch::bind(Self, Array[String], partial? : Bool) -> Table raise TableError
 pub fn Batch::count(Self) -> Int32
+pub fn Batch::diagnostics(Self) -> Array[IssueGroup]
 pub fn Batch::issues(Self) -> Array[Issue]
+pub fn Batch::profile(Self) -> Array[Profile]
 pub fn Batch::rows(Self, partial? : Bool) -> Array[Row] raise TableError
 pub fn Batch::source_rows(Self) -> Array[Int32]
 
@@ -48,6 +50,13 @@ pub(all) struct Issue {
   reason : Reason
 }
 
+pub(all) struct IssueGroup {
+  column : String?
+  reason : Reason
+  first_row : Int32
+  count : Int32
+}
+
 #derive(Eq)
 pub(all) enum Kind {
   Text
@@ -57,6 +66,20 @@ pub(all) enum Kind {
   Fixed(Int32)
   Tags
 }
+
+pub(all) struct Profile {
+  column : Column
+  present : Int32
+  missing : Int32
+  distinct : Int32
+  occurrences : Int32
+  empty_lists : Int32
+  max_frequency : Int32
+  minimum : String?
+  maximum : String?
+}
+pub fn Profile::candidate_key(Self) -> Bool
+pub fn Profile::completeness(Self) -> Double?
 
 #derive(Eq)
 pub(all) enum Reason {

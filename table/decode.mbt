@@ -59,10 +59,10 @@ fn Column::decode(self : Column, input : Json) -> Result[Value, Reason] {
         _ => Err(ExpectedBoolean)
       }
     Integer => {
-      guard input is Number(n, ..) &&
-        n >= -2147483648.0 &&
-        n <= 2147483647.0 &&
-        n.floor() == n else {
+      guard input is Number(_, repr=Some(raw)) &&
+        parse_units(raw, 0) is Some(n) &&
+        n >= -2147483648L &&
+        n <= 2147483647L else {
         return Err(ExpectedInteger)
       }
       Ok(Whole(n.to_int()))
