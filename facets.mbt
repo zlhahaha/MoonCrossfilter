@@ -180,7 +180,7 @@ pub(all) enum NullOrder {
 /// One row returned by ordered paging. Source position breaks equal-value ties.
 pub(all) struct Hit[T] {
   index : Int32
-  value : Int32?
+  value : Double?
   row : T
 }
 
@@ -204,7 +204,7 @@ pub fn[T] Cube::ordered(
     return out
   }
   let mut remaining = offset
-  fn emit(i : Int32, x : Int32?) -> Bool {
+  fn emit(i : Int32, x : Double?) -> Bool {
     let mask = self.masks[i]
     if (mask & bits) != mask {
       return false

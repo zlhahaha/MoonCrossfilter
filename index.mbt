@@ -6,6 +6,7 @@ pub(all) enum Filter {
   AllOf(Array[String])
   NoneOf(Array[String])
   OneOf(Array[String])
+  Interval(Double?, Double?)
   Range(Int32, Int32)
   Windows(Array[(Int32, Int32)])
   AtLeast(Int32)
@@ -21,6 +22,7 @@ pub(all) suberror FilterError {
   Duplicate(String)
   WrongKind(String)
   Reversed(String)
+  NonFinite(String)
   TooManyDimensions
   InvalidBookmark
   UnsupportedVersion(Int32)
@@ -33,7 +35,7 @@ pub(all) suberror FilterError {
 priv enum Index[T] {
   Tags((T) -> Array[String], TagIndex)
   Labels((T) -> String, Map[String, Array[Int32]])
-  Numbers((T) -> Int32?, NumericIndex)
+  Numbers((T) -> Double?, NumericIndex)
 }
 
 ///|
@@ -71,7 +73,7 @@ fn[T] Index::ingest(self : Index[T], rows : Array[T], base : Int32) -> Unit {
 }
 
 ///|
-fn lower(data : Array[(Int32, Int32)], x : Int32) -> Int32 {
+fn lower(data : Array[(Double, Int32)], x : Double) -> Int32 {
   let mut l = 0
   let mut r = data.length()
   while l < r {
@@ -115,6 +117,16 @@ fn[T] Axis::validate(
           raise Reversed(name)
         }
       }
+    (Numbers(_, _), Interval(lo, hi)) => {
+      for endpoint in [lo, hi] {
+        if endpoint is Some(x) && (x.is_nan() || x.is_inf()) {
+          raise NonFinite(name)
+        }
+      }
+      if lo is Some(l) && hi is Some(h) && l > h {
+        raise Reversed(name)
+      }
+    }
     (Numbers(_, _), Range(a, b)) => if a > b { raise Reversed(name) }
     _ => raise WrongKind(name)
   }

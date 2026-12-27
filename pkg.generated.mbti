@@ -20,6 +20,7 @@ pub(all) suberror FilterError {
   Duplicate(String)
   WrongKind(String)
   Reversed(String)
+  NonFinite(String)
   TooManyDimensions
   InvalidBookmark
   UnsupportedVersion(Int32)
@@ -144,6 +145,7 @@ pub fn[T] Cube::bookmark(Self[T]) -> Bookmark
 pub fn[T] Cube::category(Self[T], String, (T) -> String) -> Unit raise FilterError
 pub fn[T] Cube::cohort(Self[T], ignore? : Array[String]) -> Cohort[T] raise FilterError
 pub fn[T] Cube::count(Self[T]) -> Int32
+pub fn[T] Cube::decimal(Self[T], String, (T) -> Double?) -> Unit raise FilterError
 pub fn[T] Cube::detach(Self[T], View[T]) -> Bool
 pub fn[T] Cube::distinct(Self[T], (T) -> String, ignore? : Array[String]) -> Live[Int32] raise FilterError
 pub fn[T] Cube::distribution(Self[T], (T) -> Int64, ignore? : Array[String]) -> Live[Distribution] raise FilterError
@@ -235,6 +237,7 @@ pub(all) enum Filter {
   AllOf(Array[String])
   NoneOf(Array[String])
   OneOf(Array[String])
+  Interval(Double?, Double?)
   Range(Int32, Int32)
   Windows(Array[(Int32, Int32)])
   AtLeast(Int32)
@@ -268,7 +271,7 @@ pub fn[T] History::undo_count(Self[T]) -> Int32
 
 pub(all) struct Hit[T] {
   index : Int32
-  value : Int32?
+  value : Double?
   row : T
 }
 
