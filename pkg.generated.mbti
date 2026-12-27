@@ -177,6 +177,7 @@ pub fn[T] Cube::restore(Self[T], Bookmark) -> Change raise FilterError
 pub fn[T] Cube::rollup(Self[T], (T) -> Array[String], measure? : (T) -> Int64, ignore? : Array[String]) -> Live[Tree] raise FilterError
 pub fn[T] Cube::scenario(Self[T], Array[(String, Filter)], ignore? : Array[String]) -> Cohort[T] raise FilterError
 pub fn[T] Cube::select(Self[T], String, Filter) -> Change raise FilterError
+pub fn[T] Cube::series(Self[T], Timeline, (T) -> Int32, measure? : (T) -> Int64, ignore? : Array[String]) -> Live[Series] raise FilterError
 pub fn[T] Cube::size(Self[T]) -> Int32
 pub fn[T] Cube::sync(Self[T], (T) -> String, Array[T], (T, T) -> Bool) -> Applied raise MutationError
 pub fn[T] Cube::tag_counts(Self[T], (T) -> Array[String], ignore? : Array[String]) -> Live[Map[String, Int32]] raise FilterError
@@ -353,6 +354,12 @@ pub(all) struct Overlap {
   retention : Double?
 }
 
+pub(all) struct PeriodComparison {
+  previous : Window
+  current : Window
+}
+pub fn PeriodComparison::growth(Self) -> Double?
+
 type Pivot
 pub fn Pivot::cell(Self, String, String) -> Bin?
 pub fn Pivot::column_keys(Self) -> Array[String]
@@ -387,12 +394,28 @@ pub(all) struct RowDiff[T] {
   unchanged : Int32
 }
 
+type Series
+pub fn Series::compare_periods(Self, Int32, Int32) -> Array[PeriodComparison]
+pub fn Series::cumulative(Self) -> Array[Window]
+pub fn Series::gaps(Self, minimum? : Int32) -> Array[Window]
+pub fn Series::length(Self) -> Int32
+pub fn Series::outside(Self) -> (Int32, Int32)
+pub fn Series::points(Self) -> Array[Window]
+pub fn Series::resample(Self, Int32, keep_tail? : Bool) -> Array[Window]
+pub fn Series::rolling(Self, Int32, partial? : Bool) -> Array[Window]
+pub fn Series::window(Self, Int32, Int32) -> Window?
+
 pub(all) enum SetOp {
   Union
   Intersection
   Difference
   Exclusive
 }
+
+type Timeline
+pub fn Timeline::brush(Self, Int32, Int32) -> Filter?
+pub fn Timeline::new(Int32, Int32, Int32) -> Self raise BucketError
+pub fn Timeline::period(Self, Int32) -> Int32?
 
 type Tree
 pub fn Tree::breadcrumb(Self, Array[String]) -> Array[Bin]?
@@ -418,6 +441,14 @@ pub fn[T] View::bins(Self[T], include_empty? : Bool) -> Array[Bin]
 pub fn[T] View::distribution(Self[T], String) -> Distribution?
 pub fn[T] View::get(Self[T], String) -> Bin?
 pub fn[T] View::top(Self[T], Int32, by? : Order, ascending? : Bool) -> Array[Bin]
+
+pub(all) struct Window {
+  start : Int32
+  stop : Int32
+  count : Int32
+  sum : Int64
+}
+pub fn Window::mean(Self) -> Double?
 
 // Type aliases
 
