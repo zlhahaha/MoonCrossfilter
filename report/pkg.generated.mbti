@@ -1,0 +1,51 @@
+// Generated file, DON'T EDIT IT
+package "zlhahaha/mooncrossfilter/report"
+
+import {
+  "moonbitlang/core/json",
+  "zlhahaha/mooncrossfilter",
+}
+
+// Values
+
+// Errors
+pub(all) suberror ReportError {
+  MissingField(String)
+  DuplicateField(String)
+  WrongField(String)
+  UnequalLength(String)
+  InvalidValue(String, Int32)
+  InvalidWindow
+  InvalidProbability
+  MissingKey
+  DuplicateJoinKey(Int32)
+  TooDeep
+}
+
+// Types and methods
+pub(all) enum Field {
+  Labels(Array[String])
+  Numbers(Array[Double?])
+}
+
+type Frame
+pub fn Frame::add(Self, String, Field) -> Self raise ReportError
+pub fn Frame::bins(Array[@mooncrossfilter.Bin]) -> Self raise ReportError
+pub fn Frame::columns(Self) -> Array[String]
+pub fn Frame::comparisons(Array[@mooncrossfilter.Comparison]) -> Self raise ReportError
+pub fn Frame::having(Self, String, (Double?) -> Bool) -> Self raise ReportError
+pub fn Frame::histogram(@mooncrossfilter.Histogram) -> Self raise ReportError
+pub fn Frame::json(Self) -> @json.Json
+pub fn Frame::keys(Self, String) -> Array[String] raise ReportError
+pub fn Frame::length(Self) -> Int32
+pub fn Frame::new(Array[(String, Field)]) -> Self raise ReportError
+pub fn Frame::page(Self, Int32, Int32) -> Self
+pub fn Frame::pivot(@mooncrossfilter.Pivot) -> Self raise ReportError
+pub fn Frame::project(Self, Array[String]) -> Self raise ReportError
+pub fn Frame::values(Self, String) -> Array[Double?] raise ReportError
+pub fn Frame::where_in(Self, String, Array[String]) -> Self raise ReportError
+pub fn Frame::windows(Array[@mooncrossfilter.Window]) -> Self raise ReportError
+
+// Type aliases
+
+// Traits
