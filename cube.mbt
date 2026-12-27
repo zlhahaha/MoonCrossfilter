@@ -122,7 +122,8 @@ pub fn[T] Cube::apply(
   }
   let mut entered = 0
   let mut exited = 0
-  for i, now in plan.after {
+  plan.after.each((i, flip) => {
+    let now = self.masks[i] ^ flip
     let old = self.masks[i]
     self.masks[i] = now
     for v in self.views {
@@ -137,7 +138,7 @@ pub fn[T] Cube::apply(
     if now == 0UL {
       entered += 1
     }
-  }
+  })
   self.selected += entered - exited
   { touched: plan.after.length(), entered, exited, }
 }

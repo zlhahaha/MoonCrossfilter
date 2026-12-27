@@ -1,10 +1,10 @@
 ///|
 priv struct Plan[T] {
   constraints : Array[(Axis[T], Filter)]
-  after : Map[Int32, UInt64]
+  after : Transitions
 }
 
-// Project a transaction into sparse scratch space. No changes reach the
+// Project a transaction into adaptive scratch space. No changes reach the
 // cube, listeners or views until validation and delta construction finish.
 
 ///|
@@ -25,13 +25,10 @@ fn[T] Cube::plan(
     plan.push((a, next))
   }
 
-  let after = Map([])
+  let after = Transitions::new(self.size())
   for pair in plan {
     let (axis, next) = pair
-    axis.delta(next, i => {
-      let mask = after.get_or_default(i, self.masks[i])
-      after[i] = mask ^ axis.bit
-    })
+    axis.delta(next, i => after.flip(i, axis.bit))
   }
   { constraints: plan, after, }
 }
@@ -59,7 +56,8 @@ pub fn[T] Cube::preview(
   let plan = self.plan(edits)
   let entered = []
   let exited = []
-  for i, mask in plan.after {
+  plan.after.each((i, flip) => {
+    let mask = self.masks[i] ^ flip
     let old = self.masks[i]
     let was = (old & skip) == old
     let now = (mask & skip) == mask
@@ -69,7 +67,7 @@ pub fn[T] Cube::preview(
     if !was && now {
       entered.push(i)
     }
-  }
+  })
   entered.sort()
   exited.sort()
   let before = self.count_ignoring(skip)

@@ -58,19 +58,7 @@ fn[T] Index::ingest(self : Index[T], rows : Array[T], base : Int32) -> Unit {
       for i, row in rows {
         buckets.get_or_init(f(row), () => []).push(base + i)
       }
-    Numbers(f, data) => {
-      for i, row in rows {
-        data.insert(base + i, f(row))
-      }
-      data.sorted.sort_by((a, b) => {
-        let cmp = a.0.compare(b.0)
-        if cmp == 0 {
-          a.1.compare(b.1)
-        } else {
-          cmp
-        }
-      })
-    }
+    Numbers(f, data) => data.ingest(rows, base, f)
   }
 }
 

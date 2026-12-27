@@ -37,7 +37,7 @@ pub fn[T] Cube::scenario(
   let rows = []
   let ids = []
   for i, old in self.masks {
-    let mask = plan.after.get_or_default(i, old)
+    let mask = old ^ plan.after.bits(i)
     if (mask & bits) == mask {
       rows.push(self.rows[i])
       ids.push(i)
