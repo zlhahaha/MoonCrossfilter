@@ -29,6 +29,7 @@ fn TagIndex::insert(self : TagIndex, id : Int32, tags : Array[String]) -> Unit {
 ///|
 fn Filter::clone_filter(self : Filter) -> Filter {
   match self {
+    Windows(xs) => Windows(xs.copy())
     OneOf(xs) => OneOf(xs.copy())
     AllOf(xs) => AllOf(xs.copy())
     NoneOf(xs) => NoneOf(xs.copy())

@@ -32,10 +32,9 @@ pub fn[T] Cube::append(self : Cube[T], rows : Array[T]) -> Unit {
           }
         }
       }
-      (Numbers(key, _), Range(l, r)) =>
+      (Numbers(key, _), filter) =>
         for i, row in rows {
-          let x = key(row)
-          if x < l || x >= r {
+          if !filter.accepts_number(key(row)) {
             masks[i] = masks[i] | a.bit
           }
         }
@@ -65,7 +64,10 @@ pub fn[T] Cube::replace(self : Cube[T], rows : Array[T]) -> Unit {
         data.postings.clear()
       }
       Labels(_, b) => b.clear()
-      Numbers(_, s) => s.clear()
+      Numbers(_, data) => {
+        data.sorted.clear()
+        data.missing.clear()
+      }
     }
   }
   for v in self.views {

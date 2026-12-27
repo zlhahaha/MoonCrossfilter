@@ -54,7 +54,7 @@ pub fn[T] Cube::number(
   name : String,
   key : (T) -> Int32,
 ) -> Unit raise FilterError {
-  self.register(name, Numbers(key, []))
+  self.optional_number(name, row => Some(key(row)))
 }
 
 ///|

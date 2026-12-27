@@ -1,6 +1,6 @@
 ///|
 test "disjoint numeric windows skip their gap and include duplicate endpoints" {
-  let index : Index[Int32] = Numbers(x => x, [])
+  let index : Index[Int32] = Numbers(x => Some(x), { sorted: [], missing: [], })
   index.ingest([5, 1, 1, 3, 4, 6], 0)
   let a : Axis[Int32] = { bit: 1UL, index, current: Range(1, 2), }
   a.validate("n", Range(5, 6))
