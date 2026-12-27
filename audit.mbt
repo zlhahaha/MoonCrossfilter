@@ -231,7 +231,7 @@ fn[T] View::check_source(
   for i, row in rows {
     let key = (self.project)(row)
     let value = (self.measure)(row)
-    let (ref_acc, cached) = self.cells[i]
+    let (ref_acc, cached, _) = self.cells[i]
     guard self.groups.get(key) is Some(actual) &&
       physical_equal(actual, ref_acc) else {
       return Some(GroupMismatch(index, i))

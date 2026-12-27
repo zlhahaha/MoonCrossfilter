@@ -74,6 +74,9 @@ pub fn[T] Cube::replace(self : Cube[T], rows : Array[T]) -> Unit {
     }
   }
   for v in self.views {
+    for key in v.groups.keys() {
+      v.touch(key)
+    }
     v.cells.clear()
     v.groups.clear()
   }

@@ -4,15 +4,18 @@ struct View[T] {
   skip : UInt64
   project : (T) -> String
   measure : (T) -> Int64
-  cells : Array[(Acc, Int64)]
+  feeds : Array[Feed]
+  cells : Array[(Acc, Int64, String)]
   groups : Map[String, Acc]
 }
 
 ///|
 fn[T] View::add(self : View[T], row : T, mask : UInt64) -> Unit {
-  let a = self.groups.get_or_init((self.project)(row), Acc::empty)
+  let key = (self.project)(row)
+  self.touch(key)
+  let a = self.groups.get_or_init(key, Acc::empty)
   let x = (self.measure)(row)
-  self.cells.push((a, x))
+  self.cells.push((a, x, key))
   if (mask & self.skip) == mask {
     a.adjust(x, 1)
   }
@@ -30,7 +33,8 @@ fn[T] View::transition(
   let was = (old & self.skip) == old
   let visible = (now & self.skip) == now
   if was != visible {
-    let (a, x) = self.cells[i]
+    let (a, x, key) = self.cells[i]
+    self.touch(key)
     a.adjust(x, if visible { 1 } else { -1 })
   }
 }
@@ -48,6 +52,7 @@ pub fn[T] Cube::group(
     skip: self.skip_bits(ignore),
     project: key,
     measure,
+    feeds: [],
     cells: [],
     groups: {},
   }

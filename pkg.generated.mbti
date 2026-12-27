@@ -6,6 +6,8 @@ import {
 }
 
 // Values
+pub fn patch_bins(Map[String, Bin], Array[Patch]) -> Bool
+
 pub fn[R] rank_groups(Array[GroupResult[R]], (R, R) -> Int32, limit? : Int32, include_ties? : Bool) -> Array[Ranked[R]]
 
 // Errors
@@ -87,6 +89,12 @@ pub(all) struct Branch {
   subtotal : Bin
   direct : Bin
   expandable : Bool
+}
+
+pub(all) struct Breakdown {
+  leading : Array[Bin]
+  remainder : Bin?
+  total : Bin
 }
 
 type Buckets
@@ -237,6 +245,8 @@ pub(all) enum Fault {
   SummaryMismatch(Int32, String)
 }
 
+type Feed
+
 #derive(Eq, @json.FromJson, @json.ToJson)
 pub(all) enum Filter {
   Any
@@ -365,6 +375,12 @@ pub(all) struct Overlap {
   retention : Double?
 }
 
+pub(all) struct Patch {
+  key : String
+  before : Bin?
+  after : Bin?
+}
+
 pub(all) struct PeriodComparison {
   previous : Window
   current : Window
@@ -462,9 +478,13 @@ pub fn Trend::residual_error(Self) -> Double?
 
 type View[T]
 pub fn[T] View::bins(Self[T], include_empty? : Bool) -> Array[Bin]
+pub fn[T] View::breakdown(Self[T], Int32, by? : Order, ascending? : Bool) -> Breakdown
 pub fn[T] View::distribution(Self[T], String) -> Distribution?
 pub fn[T] View::get(Self[T], String) -> Bin?
+pub fn[T] View::poll(Self[T], Feed) -> Array[Patch]?
 pub fn[T] View::top(Self[T], Int32, by? : Order, ascending? : Bool) -> Array[Bin]
+pub fn[T] View::unwatch(Self[T], Feed) -> Bool
+pub fn[T] View::watch(Self[T], initial? : Bool, include_empty? : Bool) -> Feed
 
 pub(all) struct Window {
   start : Int32
