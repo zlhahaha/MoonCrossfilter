@@ -18,5 +18,8 @@ assert.equal(query(1,2,6,14)[2],0)
 const src='<script src="'+file+'"></script>'
 const template=read('index.html')
 assert.ok(template.includes(src))
-const html=template.replace(src,()=>'<script>\n'+js.replace(/<\\?\/script/gi,'<\\/script')+'\n</script>')
+const inline=js=>'<script>\n'+js.replace(/<\\?\/script/gi,'<\\/script')+'\n</script>'
+const html=template.replace(src,()=>inline(js))
+  .replace('<script src="dashboard.js"></script>',()=>inline(read('dashboard.js')))
+assert.ok(!html.includes('<script src='))
 writeFileSync(new URL('../_build/demo.html',import.meta.url),html)

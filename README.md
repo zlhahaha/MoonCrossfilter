@@ -6,6 +6,12 @@
 
 例如用户选中红色，还把价格限定在 20 到 60 元之间。商品列表只剩一件红色商品。颜色栏仍然要显示同价区间内蓝色和绿色各有几件，否则用户必须先取消选择才能比较。MoonCrossfilter 让列表和颜色栏共享索引，给颜色栏设置 `ignore=["color"]` 即可。
 
+**[打开在线演示 ↗](https://zlhahaha.github.io/MoonCrossfilter/)**　·　[直接查看北区茶饮](https://zlhahaha.github.io/MoonCrossfilter/#1-2-6-14)
+
+无需安装。试着在日期图上拖选一段时间，再点选地区和商品。顶部汇总随选择变化，各分组保留同类选项，方便比较。点击「复制链接」可以分享当前筛选。
+
+[![门店销售联动看板，北区茶饮在 6 至 14 日共 342 单，点击在线体验](docs/dashboard.png)](https://zlhahaha.github.io/MoonCrossfilter/#1-2-6-14)
+
 ## 从零运行
 
 开发和验证用 [MoonBit](https://www.moonbitlang.com/download/) 1.0.0-rc3，建议使用该版本或更新的稳定工具链。使用已发布的包时，在自己的模块根目录执行以下命令。

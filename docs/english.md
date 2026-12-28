@@ -1,5 +1,7 @@
 # MoonCrossfilter
 
+[Open the interactive dashboard](https://zlhahaha.github.io/MoonCrossfilter/) · [Explore tea sales in the North region](https://zlhahaha.github.io/MoonCrossfilter/#1-2-6-14)
+
 A pure MoonBit library for linked analytics. Register categorical, tag or numeric dimensions on immutable rows. Apply filters as a batch. Each live view decides which filters it ignores, so a color chart can keep showing alternatives while the results list shows only red products.
 
 Install with `moon add zlhahaha/mooncrossfilter`. Copy [the example manifest](../examples/shop/moon.pkg) and [main program](../examples/shop/main.mbt) into an executable package. The example returns one matching product and three available colors.

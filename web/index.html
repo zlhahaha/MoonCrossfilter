@@ -1,56 +1,129 @@
 <!doctype html>
-<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MoonCrossfilter · 门店销售</title>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>门店销售分析 · MoonCrossfilter</title>
+<meta name="description" content="在浏览器中探索 12,000 条订单，体验 MoonBit 多维联动筛选。">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f3f3ec;color:#172f2b;font:16px/1.6 system-ui,sans-serif}main{max-width:990px;margin:auto;padding:4vw 20px}header,.line{display:flex;justify-content:space-between;align-items:center;gap:12px}header{border-bottom:1px solid #c4cdc4;padding-bottom:16px}strong{letter-spacing:.05em}h1{font-size:clamp(24px,4vw,40px);margin:28px 0 4px}p{margin:0;color:#52645e}button{font:inherit;cursor:pointer;background:transparent;border:1px solid #a7bbb4;border-radius:8px;padding:6px 14px;color:inherit}button:hover{border-color:#0a7963}section,article{display:grid;gap:16px;margin:20px 0}section{grid-template-columns:repeat(3,1fr);background:#133d36;color:white;padding:22px;border-radius:16px}b{display:block;font:600 clamp(18px,4vw,34px)/1.4 system-ui;font-variant-numeric:tabular-nums}small{color:#b8d8c9}article{grid-template-columns:1fr 1fr}aside{background:white;border-radius:16px;padding:22px}h2{font-size:18px;margin:0 0 16px}.pick{position:relative;width:100%;margin:4px 0;text-align:left;border-color:transparent;background:linear-gradient(to right,#ddefe5 var(--w),#f5f7f4 var(--w))}.pick[aria-pressed=true]{border-color:#147961;background:linear-gradient(to right,#88debb var(--w),#daf4e9 var(--w))}span{float:right;font-variant-numeric:tabular-nums}#bars{display:flex;align-items:end;height:124px;gap:1%;margin:12px 0 4px}i{flex:1;background:#16785f;border-radius:4px 4px 0 0}i.off{background:#cedbd6}input{width:76%;accent-color:#157760}label{display:flex;justify-content:space-between;margin:8px 0}output{color:#147961;font-weight:bold}footer{font-size:14px;color:#536963;margin-top:16px}@media(max-width:610px){article{grid-template-columns:1fr}section{gap:6px;padding:16px 10px}aside{padding:15px}small{font-size:12px}}
-</style>
-<main><header><strong>◐ MoonCrossfilter</strong><button id="reset">重置筛选</button></header>
-<h1>门店销售概览</h1><p>点击地区和商品可多选。每张图保留同类选项，方便直接比较。</p>
-<section aria-live="polite"><div><small>订单数</small><b id="count"></b></div><div><small>销售额（元）</small><b id="sum"></b></div><div><small>本次更新行数</small><b id="delta"></b></div></section>
-<article><aside><h2>地区 · 订单数</h2><div id="regions"></div></aside><aside><h2>商品 · 订单数</h2><div id="items"></div></aside></article>
-<aside><div class="line"><strong>每日订单</strong><output id="period"></output></div>
-<div id="bars"></div><div class="line">1 日<span>30 日</span></div>
-<label>起始日<input id="lo" type="range" min="1" max="30" value="1"></label>
-<label>结束日<input id="hi" type="range" min="1" max="30" value="30"></label></aside>
-<footer>12,000 条合成订单 · 本地计算 · 更新行数统计任一维度匹配状态发生变化的订单，每条只计一次。</footer></main>
-<script src="../_build/js/release/build/examples/dashboard/dashboard.js"></script>
-<script>
-const by=id=>document.getElementById(id), lo=by('lo'), hi=by('hi'), fmt=n=>n.toLocaleString('zh-CN')
-const masks=[0,0]
-const groups=[['北区','南区','东区','西区'],['咖啡','茶','可可']].map((keys,j)=>keys.map((key,i)=>{
- const button=document.createElement('button')
- button.className='pick'
- button.append(key,document.createElement('span'))
- button.onclick=()=>{masks[j]^=1<<i;draw()}
- by(j?'items':'regions').append(button)
- return button
-}))
-function draw(){
- const l=+lo.value,h=+hi.value
- const [count,sum,touched,...data]=querySales(...masks,l,h).split(',').map(Number)
- by('count').textContent=fmt(count)
- by('sum').textContent=fmt(sum)
- by('delta').textContent=fmt(touched)
- by('period').textContent=l+' 日 — '+h+' 日'
- groups.forEach((buttons,j)=>{
-   const values=data.splice(0,buttons.length), peak=Math.max(1,...values)
-   buttons.forEach((button,i)=>{
-     button.setAttribute('aria-pressed',Boolean(masks[j]&(1<<i)))
-     button.style.setProperty('--w',100*values[i]/peak+'%')
-     button.lastChild.textContent=fmt(values[i])
-   })
- })
- const peak=Math.max(1,...data)
- by('bars').replaceChildren(...data.map((n,i)=>{
-   const bar=document.createElement('i')
-   bar.style.height=100*n/peak+'%'
-   bar.title=(i+1)+' 日 · '+n+' 单'
-   if(i+1<l||i+1>h)bar.className='off'
-   return bar
- }))
+*{box-sizing:border-box}
+:root{--ink:#142f38;--green:#007b69;--line:#dce6e6;--muted:#526971}
+body{margin:0;color:var(--ink);background:#f3f7f7;font:14px/1.55 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main,nav{width:min(1100px,94%);margin:auto}
+header{background:#102f38;color:white}
+nav,.row,.actions,.brand,button,.pick,footer{display:flex;align-items:center;gap:10px}
+nav,.row,footer{justify-content:space-between}
+nav{height:62px}nav a{color:#d5eeeb;text-decoration:none;font-size:13px}
+.brand{font-size:19px;letter-spacing:-.6px;font-weight:650}
+a:hover{text-decoration:underline}
+.actions{gap:8px;flex-wrap:wrap}
+nav .actions{gap:20px}
+h1,h2,p{margin:0}
+h1{font-size:27px;letter-spacing:.02em}
+h2{font-size:16px}
+p,footer,small{color:var(--muted);font-size:13px}
+.intro{margin:23px 0 18px}
+button{color:inherit;cursor:pointer;font:inherit;font-weight:550;border:1px solid #cfdcdd;background:white;border-radius:8px;padding:8px 14px;justify-content:center}
+button:hover,button:focus-visible{border-color:var(--green);color:var(--green)}
+:focus-visible{outline:3px solid #e19d3b;outline-offset:2px}
+.primary{background:var(--green);color:white;border-color:var(--green)}
+.primary:hover,.primary:focus-visible{background:#006353;color:white}
+.grid,.metrics{display:grid;gap:16px;grid-template-columns:1fr 1fr}
+.metrics{grid-template-columns:repeat(4,1fr);gap:0;padding:18px 0}
+.panel,.metrics{background:white;border:1px solid var(--line);border-radius:15px;box-shadow:0 3px 5px #14383b04}
+.metrics div{padding:0 24px;border-left:1px solid var(--line)}
+.metrics div:first-child{border:none}
+b{display:block;font:650 clamp(22px,2.6vw,32px)/1.35 system-ui;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+#count,output{color:var(--green)}
+.panel{padding:18px 22px;margin-top:16px}
+.period{font-weight:650;margin-left:10px;font-size:14px}
+.ranges button{font-size:12px;padding:5px 12px}
+.ranges [aria-pressed=true]{color:var(--green);border-color:#8ccfc1;background:#ebfaf6}
+.plot{margin:20px 0 0 35px;position:relative}
+.axis{height:135px;position:absolute;inset:0;pointer-events:none}
+.axis span{position:absolute;width:100%;border-top:1px dashed var(--line)}
+.axis em{position:absolute;right:101%;transform:translateY(-55%);font:12px system-ui;color:var(--muted)}
+#bars{height:135px;display:flex;align-items:end;position:relative;touch-action:pan-y;user-select:none;cursor:crosshair}
+#bars i{flex:1;margin:0 .45%;background:#109781;border-radius:5px 5px 0 0}
+#bars .off{background:#d4e1e2}
+#bars i:hover{background:#e9a442}
+#tip{position:absolute;top:-16px;transform:translateX(-50%);color:white;background:#14343d;padding:4px 9px;border-radius:6px;pointer-events:none;font-size:12px;white-space:nowrap}
+.ticks{display:grid;grid-template-columns:repeat(30,1fr);font-size:12px;color:var(--muted);text-align:center;padding-top:4px}
+.slider{position:relative;height:28px;display:flex;align-items:center}
+.slider div{height:5px;width:100%;border-radius:5px;background:linear-gradient(to right,#dde7e7 var(--l),#098873 var(--l) var(--h),#dde7e7 var(--h))}
+input{position:absolute;pointer-events:none;width:100%;margin:0;background:none;appearance:none;height:20px}
+input::-webkit-slider-thumb{appearance:none;pointer-events:auto;background:white;border:3px solid var(--green);border-radius:50%;width:18px;height:18px;cursor:ew-resize}
+input::-moz-range-thumb{pointer-events:auto;background:white;border:3px solid var(--green);border-radius:50%;width:13px;height:13px;cursor:ew-resize}
+.picks{margin:12px -8px 0;display:grid;gap:4px}
+.pick{display:grid;grid-template-columns:56px 1fr 52px;gap:14px;border-color:transparent;text-align:left;padding:7px 8px;width:100%;font-size:14px}
+.pick span:last-child{text-align:right;font-weight:600}
+.pick span:first-child:before{content:'';display:inline-block;width:11px;height:11px;margin-right:7px;border-radius:4px;border:1px solid #98b2b4;vertical-align:-1px}
+.pick[aria-pressed=true]{background:#edf8f6;color:#006354;border-color:#90cbbf}
+.pick[aria-pressed=true] span:first-child:before{background:var(--green);box-shadow:inset 0 0 0 2px white}
+.track{height:10px;border-radius:9px;background:#eef3f4;overflow:hidden}
+.track:before{content:'';display:block;background:#109781;height:100%;width:var(--w);border-radius:inherit}
+#items .track:before{background:#527acb}
+#items{gap:17px}
+footer{margin:16px 0 28px;flex-wrap:wrap}
+details{margin-top:14px;color:var(--muted)}
+summary{cursor:pointer;color:var(--green);font-weight:600}
+details p{margin-top:8px;max-width:78ch}
+#status{font-size:13px;color:var(--green);font-weight:600;margin-top:4px}
+@media(max-width:760px){
+.intro{align-items:start;flex-direction:column;margin:16px 0}
+.metrics{grid-template-columns:1fr 1fr;row-gap:14px;padding:14px 0}
+.metrics div{padding:0 16px}.metrics div:nth-child(3){border:0}
+.panel{padding:15px;margin-top:12px}
+.grid{grid-template-columns:1fr;gap:0}
+#items{gap:4px}
+.brand{font-size:16px;gap:5px}nav .actions{gap:10px}nav{height:52px}
+h1{font-size:23px}
+.ranges{gap:4px}.ranges button{padding:6px 8px}
+.plot{margin-left:26px}.axis,#bars{height:110px}
+.plotHead{flex-wrap:wrap}
+button{padding:9px 11px;font-size:13px}
+#bars i{border-radius:2px 2px 0 0}
+.slider{height:36px}.period{margin-left:4px}
+.pick{min-height:42px}
 }
-lo.oninput=()=>{if(+lo.value>+hi.value)hi.value=lo.value;draw()}
-hi.oninput=()=>{if(+hi.value<+lo.value)lo.value=hi.value;draw()}
-by('reset').onclick=()=>{masks.fill(0);lo.value=1;hi.value=30;draw()}
-draw()
-</script></html>
+@media(max-width:390px){nav .actions a:first-child{display:none}.actions{gap:5px}}
+</style>
+</head>
+<body>
+<header><nav><div class="brand"><svg width="31" height="31" viewBox="0 0 32 32" aria-hidden="true"><path fill="#60e1bd" d="M18 2a14 14 0 1 0 12 19A13 13 0 0 1 18 2"/></svg>MoonCrossfilter</div>
+<div class="actions"><a href="https://mooncakes.io/docs/zlhahaha/mooncrossfilter">Mooncakes ↗</a><a href="https://github.com/zlhahaha/MoonCrossfilter">GitHub ↗</a></div></nav></header>
+<main>
+<div class="row intro"><div><h1>门店销售分析</h1><p>选择地区和商品，拖动日期范围，观察其他图表同步变化。</p><div id="status" aria-live="polite"></div></div>
+<div class="actions"><button id="sample" class="primary">试一试 · 北区茶饮</button><button id="reset">重置筛选</button><button id="share">复制链接</button></div></div>
+<section class="metrics" aria-live="polite">
+<div><small>匹配订单</small><b id="count"></b></div>
+<div><small>销售额（元）</small><b id="sum"></b></div>
+<div><small>平均每单（元）</small><b id="avg"></b></div>
+<div><small>本次更新行数</small><b id="delta"></b></div>
+</section>
+<section class="panel">
+<div class="row plotHead"><h2>每日订单 <output class="period" id="period"></output></h2>
+<div class="actions ranges"><button data-days="7">近 7 天</button><button data-days="14">近 14 天</button><button data-days="30">全月</button></div></div>
+<div class="plot">
+<div class="axis" aria-hidden="true"></div>
+<div id="bars" aria-label="每日订单，点击选一天或拖动选择区间"></div>
+<div id="tip" hidden></div>
+<div class="ticks" aria-hidden="true"></div>
+<div class="slider"><div></div>
+<input aria-label="起始日" id="lo" type="range" min="1" max="30" value="1">
+<input aria-label="结束日" id="hi" type="range" min="1" max="30" value="30">
+</div></div>
+<p>拖选柱形或移动两端滑块。灰色日期仍显示所选地区和商品的订单量。</p>
+</section>
+<div class="grid">
+<section class="panel"><div class="row"><h2>地区分布</h2><small>可多选 · 订单数</small></div><div class="picks" id="regions"></div></section>
+<section class="panel"><div class="row"><h2>商品分布</h2><small>可多选 · 订单数</small></div><div class="picks" id="items"></div></section>
+</div>
+<details><summary>选了北区，为什么还能看到其他地区？</summary>
+<p>每个分组忽略自己的筛选条件。试选北区的茶饮，地区图会显示同期各区的茶饮订单，商品图会显示同期北区的全部商品。顶部数字只统计同时符合所有条件的订单。</p>
+<p>本次更新行数指本次操作中至少一个条件的匹配状态发生变化的订单数，同一订单只计一次。MoonCrossfilter 根据预计变化量在索引和顺序扫描之间自动选择。</p></details>
+<footer><span>12,000 条合成订单 · 30 天 · 浏览器本地计算</span><span>MoonBit / MoonCrossfilter</span></footer>
+</main>
+<script src="../_build/js/release/build/examples/dashboard/dashboard.js"></script>
+<script src="dashboard.js"></script>
+</body></html>

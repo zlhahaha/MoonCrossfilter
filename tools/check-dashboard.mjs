@@ -29,8 +29,12 @@ function exercise() {
   const total = Array.from(days, day => Number(day.title.match(/\d+/g)[1]))
     .reduce((sum, n) => sum + n, 0)
   check(days.length === 9 && count() === total && total > 0 && total < expected, 'range')
+  get('sample').click()
+  check(count() === total && get('lo').value === '6', 'sample')
+  document.querySelector('[data-days="7"]').click()
+  check(get('lo').value === '24' && get('hi').value === '30', 'week')
   get('reset').click()
-  check(count() === 12000 && !document.querySelector('[aria-pressed=true], #bars .off'), 'reset')
+  check(count() === 12000 && !document.querySelector('.pick[aria-pressed=true], #bars .off'), 'reset')
 }
 
 const dir = mkdtempSync(join(tmpdir(), 'mooncrossfilter-'))
