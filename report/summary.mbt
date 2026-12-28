@@ -127,6 +127,17 @@ fn summarize_single(
 }
 
 ///|
+/// Base-two exponent of a finite nonzero value. Normalize subnormals first.
+fn binary_exponent(x : Double) -> Int32 {
+  let bits = (x.reinterpret_as_int64() >> 52).to_int() & 2047
+  if bits == 0 {
+    binary_exponent(x * 0x1.0p52) - 52
+  } else {
+    bits - 1023
+  }
+}
+
+///|
 fn summarize_pair(
   ids : Array[Int32],
   xs : Array[Double?],
@@ -134,21 +145,45 @@ fn summarize_pair(
   op : Summary,
 ) -> Double? {
   if op is WeightedMean(_, _) {
+    // Scale products independently of weights so a large value paired
+    // with a tiny weight still contributes to the numerator.
+    let mut weight_exp = -1075
+    let mut product_exp = -2149
+    for i in ids {
+      if xs[i] is Some(x) && ys[i] is Some(w) {
+        if w < 0.0 {
+          return None
+        }
+        if w > 0.0 {
+          let e = binary_exponent(w)
+          weight_exp = weight_exp.max(e)
+          if x != 0.0 {
+            product_exp = product_exp.max(binary_exponent(x) + e)
+          }
+        }
+      }
+    }
+    if weight_exp == -1075 {
+      return None
+    }
     let numerator = Running::new()
     let denominator = Running::new()
     for i in ids {
-      if xs[i] is Some(x) && ys[i] is Some(weight) {
-        if weight < 0.0 {
-          return None
+      if xs[i] is Some(x) && ys[i] is Some(w) && w > 0.0 {
+        denominator.adjust(Some(@math.scalbn(w, -weight_exp)), true)
+        if x != 0.0 {
+          let e = binary_exponent(x)
+          let term = @math.scalbn(x, -e) * @math.scalbn(w, e - product_exp)
+          numerator.adjust(Some(term), true)
         }
-        numerator.adjust(Some(x * weight), true)
-        denominator.adjust(Some(weight), true)
       }
     }
-    if denominator.total() == 0.0 || finite(denominator.total()) == None {
-      return None
-    }
-    return finite(numerator.total() / denominator.total())
+    return finite(
+      @math.scalbn(
+        numerator.total() / denominator.total(),
+        product_exp - weight_exp,
+      ),
+    )
   }
   let mut moments = @cf.Moments::empty()
   for i in ids {

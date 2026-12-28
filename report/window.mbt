@@ -195,13 +195,13 @@ fn partition_share(
   for i in ids {
     running.adjust(xs[i], true)
   }
-  let denominator = running.total()
+  let denominator = running.sum + running.residual
   if denominator == 0.0 || finite(denominator) == None {
     return
   }
   for i in ids {
     if xs[i] is Some(x) {
-      out[i] = finite(x / denominator)
+      out[i] = finite(x / running.scale / denominator)
     }
   }
 }

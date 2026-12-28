@@ -82,7 +82,12 @@ fn Frame::calculate(
         if y == 0.0 {
           None
         } else {
-          finite((x - y) / y.abs())
+          let delta = x - y
+          if delta.is_inf() {
+            finite(x / y.abs() - y / y.abs())
+          } else {
+            finite(delta / y.abs())
+          }
         }
       })
     Fallback(a, b) => {
