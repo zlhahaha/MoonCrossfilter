@@ -44,6 +44,7 @@ jobs:
         run: |
           moon build --release --target js examples/dashboard
           node web/package.mjs
+          node tools/check-dashboard.mjs
       - name: Report tracked source and package coverage
         run: |
           node tools/size.mjs
