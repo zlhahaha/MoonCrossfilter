@@ -62,4 +62,19 @@ mutate 支持 Insert、Update、Put、Delete，同一批次不可重复操作同
 
 table.Schema 按声明投影 JSON。Integer 仅接受十进制整数形式，Fixed 接受普通十进制 JSON 数字或字符串，拒绝指数、超出指定小数位数和溢出。负金额有效。Fixed(2) 对应分，使用 format 还原。可空文本映射为零或一个标签，空字符串和缺失值不同。默认拒绝坏行，partial=true 显式接收合格部分。按键同步始终禁止部分接收。Schema 生成的访问函数和 Table.cube 仅用于同一列定义的记录。
 
+### 局部变更和完整快照
+
+`Table::patch` 接收与原表相同列定义的完整记录，按非空文本列匹配。已有键原位更新，新键按输入顺序追加。下面的调用取自[可执行示例](../examples/orders/main.mbt)。
+
+```mbt
+let changes =
+  #|{"id":"A","region":"East","day":1,"amount":"24.00","tags":["sale"]}
+  #|{"id":"F","region":"East","day":3,"amount":"-1.25","tags":["refund"]}
+let applied = source.patch("id", schema.lines(changes), remove=["D"])
+```
+
+`applied` 返回插入、更正、删除的键与变更前后的可见行数。空批次配合 `remove` 可单独撤单。空批次且无删除操作时保留全部记录。只有确认上游提供全部有效订单时才使用 `sync`，它会删除输入中不再出现的键。两种操作都会先检查完整批次和主键唯一性。局部变更中的删除目标不存在时返回 `MissingRow(id)`。
+
+### 报表计算
+
 report.Frame 在读取时建立快照，不随筛选自动刷新。label 列和可空数字列分离。lookup_metrics 按复合标签做左连接，右侧必须唯一。summary 运算跳过空值，零分母和负数平方根返回空。窗口按指定字段排序并把结果写回原行。MovingMean 和 MovingTotal 的第三个参数是窗口内需要的最少有效观测数。Interpolate 按行位置插值，不外推。wider 默认限制输出一百万格，重复坐标需先用 summarize 归并。

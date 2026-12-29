@@ -28,6 +28,10 @@ Open `_build/demo.html` locally. The dashboard starts with 12,000 synthetic orde
 - Use the [table package](../table/pkg.generated.mbti) for typed JSON and NDJSON. Strict import rejects the entire batch on row errors. Decimal strings in Fixed columns are converted to exact signed 64-bit units.
 - The [report package](../report/pkg.generated.mbti) operates on immutable snapshots. It supports composite lookups, weighted summaries, reshaping, derived metrics and partitioned windows. Analytical fields use Double.
 
+## Updating orders by key
+
+Use `source.patch("id", batch, remove=["D"])` for a delivery of complete changed rows. Existing keys keep their positions, new keys append and unmentioned orders stay in place. Use `sync` for an authoritative snapshot that should remove absent keys. Both operations reject a batch with invalid rows or duplicate keys. An unknown removal target raises `MissingRow(id)` before any changes. Run `moon run examples/orders` to see a correction, a refund and a cancellation applied together.
+
 ## Limits
 
 One in-memory cube supports 64 dimensions. Use pure projections and immutable records. Never re-enter the cube from callbacks. Keep exact sums within Int64. Starting with 0.2.0, select and apply automatically choose indexed updates or a sequential scan based on estimated membership changes. Use `apply_with(edits, Auto)` to inspect the chosen path or pass `Indexed` or `Scan` for controlled comparisons. Run `moon run examples/compare --release --target js` to benchmark all three policies against the same independent reference results.
