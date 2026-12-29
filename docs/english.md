@@ -33,3 +33,7 @@ Open `_build/demo.html` locally. The dashboard starts with 12,000 synthetic orde
 One in-memory cube supports 64 dimensions. Use pure projections and immutable records. Never re-enter the cube from callbacks. Keep exact sums within Int64. Starting with 0.2.0, select and apply automatically choose indexed updates or a sequential scan based on estimated membership changes. Use `apply_with(edits, Auto)` to inspect the chosen path or pass `Indexed` or `Scan` for controlled comparisons. Run `moon run examples/compare --release --target js` to benchmark all three policies against the same independent reference results.
 
 See the [public API](../pkg.generated.mbti), [tests](../scenario_test.mbt) and [license](../LICENSE).
+
+## Independent verification
+
+After building the dashboard with the command above, run `node tools/check-sqlite.mjs` with Node.js 24. The test independently recomputes the totals, all three self-excluding facets, transition counts and recovery suggestions with SQLite. It also checks exported rows against the input in source order. Neither the library nor the dashboard needs a database at runtime.

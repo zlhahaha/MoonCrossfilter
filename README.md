@@ -6,7 +6,7 @@
 
 例如用户选中红色，还把价格限定在 20 到 60 元之间。商品列表只剩一件红色商品。颜色栏仍然要显示同价区间内蓝色和绿色各有几件，否则用户必须先取消选择才能比较。MoonCrossfilter 让列表和颜色栏共享索引，给颜色栏设置 `ignore=["color"]` 即可。
 
-**[打开在线演示 ↗](https://zlhahaha.github.io/MoonCrossfilter/)**　·　[直接查看北区茶饮](https://zlhahaha.github.io/MoonCrossfilter/#1-2-6-14)
+**[打开在线演示 ↗](https://zlhahaha.github.io/MoonCrossfilter/)**　·　[直接查看北区茶饮](https://zlhahaha.github.io/MoonCrossfilter/#1-2-6-14)　·　[性能与验证](docs/design.md)　·　[版本记录](CHANGELOG.md)
 
 无需安装。试着在日期图上拖选一段时间，再点选地区和商品。顶部汇总随选择变化，各分组保留同类选项，方便比较。示例数据支持分享筛选链接。也可以[导入自己的订单](#用自己的订单验证)。
 
@@ -133,6 +133,17 @@ node web/package.mjs
 单进程内存计算，最多 64 个筛选维度。记录本身按引用共享，访问函数应稳定且无副作用。不要在聚合回调中修改同一实例。金额请使用最小单位整数，调用方需保证和与中间结果在 Int64 范围内。报表层使用 Double，超大整数的精确展示请使用源分组和 `Schema::format`。
 
 删除或修改已有记录会重建索引，纯追加会合并排序后的新数据。详见 [接口语义](docs/guide.md) 和 [实现、复杂度与实测](docs/design.md)。
+
+## 用 SQLite 复核联动结果
+
+安装 Node.js 24，运行以下命令即可用独立 SQL 查询验证浏览器实际加载的 MoonBit 发布构建。SQLite 只用于校验，库和看板无需数据库。
+
+```sh
+moon build --release --target js examples/dashboard
+node tools/check-sqlite.mjs
+```
+
+[对照程序](tools/check-sqlite.mjs)向两个引擎输入相同的 4,096 条合成订单，逐步核对 256 次筛选的净额、订单数、各维分布、变化行数及空结果恢复建议，定期比对导出的完整订单和顺序。详见[验证方法与性能实验](docs/design.md)。
 
 ## 测试和贡献
 

@@ -8,6 +8,9 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
       - name: Install MoonBit
         run: |
           curl --retry 3 -fsSL https://cli.moonbitlang.com/install/unix.sh -o "$RUNNER_TEMP/install.sh"
@@ -45,6 +48,8 @@ jobs:
           moon build --release --target js examples/dashboard
           node web/package.mjs
           node tools/check-dashboard.mjs
+      - name: Compare dashboard queries with independent SQLite aggregates
+        run: node tools/check-sqlite.mjs
       - name: Report tracked source and package coverage
         run: |
           node tools/size.mjs
