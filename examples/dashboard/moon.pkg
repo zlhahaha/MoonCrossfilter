@@ -1,5 +1,7 @@
 import {
   "zlhahaha/mooncrossfilter" @cf,
+  "zlhahaha/mooncrossfilter/table",
+  "moonbitlang/core/json",
 }
 
 pkgtype(kind: "executable")

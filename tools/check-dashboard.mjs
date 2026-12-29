@@ -33,6 +33,22 @@ function exercise() {
   check(count() === total && get('lo').value === '6', 'sample')
   document.querySelector('[data-days="7"]').click()
   check(get('lo').value === '24' && get('hi').value === '30', 'week')
+  switchData(JSON.stringify([
+    {region:'East',item:'Tea',day:1,amount:'12.50'},
+    {region:'East',item:'Tea',day:2,amount:'-2.50'},
+    {region:'West',item:'Water',day:30,amount:'0.05'}
+  ]),false)
+  check(count() === 3 && get('sum').textContent === '10.05' && get('share').hidden, 'import')
+  get('regions').firstElementChild.click()
+  get('items').lastElementChild.click()
+  check(count() === 0 && get('download').disabled, 'empty')
+  get('empty').firstElementChild.click()
+  check(count() === 2 && get('sum').textContent === '10', 'recover')
+  switchData('[{}]',false)
+  check(get('message').textContent && JSON.parse(exportSales()).length === 2, 'rollback')
+  get('builtin').click()
+  check(count() === 12000 && !get('share').hidden, 'restore')
+  get('sample').click()
   get('reset').click()
   check(count() === 12000 && !document.querySelector('.pick[aria-pressed=true], #bars .off'), 'reset')
 }

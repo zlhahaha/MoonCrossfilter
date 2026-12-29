@@ -18,7 +18,7 @@ moon build --release --target js examples/dashboard
 node web/package.mjs
 ```
 
-Open `_build/demo.html` locally. The dashboard uses 12,000 synthetic orders. Only the browser bridge and display use JavaScript. Node.js is needed to package the single-file demo.
+Open `_build/demo.html` locally. The dashboard starts with 12,000 synthetic orders. Download the four-row example under **格式与样例** and import it with **导入 JSON**. The net total is 49.75. Select 华东 then 咖啡 to see an empty result. Clear just the product constraint to recover two rows worth 10.00 after the refund. The dashboard accepts local UTF-8 JSON arrays with region, item, day (1–30) and amount (up to two decimal places). Local imports disable sharing. The selected rows can be exported and reloaded. Only the browser bridge and display use JavaScript. Node.js is needed to package the single-file demo.
 
 ## Data model
 

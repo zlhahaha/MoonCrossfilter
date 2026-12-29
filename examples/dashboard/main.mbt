@@ -1,85 +1,47 @@
 ///|
-priv struct Order {
-  region : String
-  item : String
-  day : Int32
-  amount : Int32
-}
-
-///|
 #cfg(target="js")
-extern "js" fn expose(f : (Int32, Int32, Int32, Int32) -> String) -> Unit =
-  #|f => { globalThis.querySales = f }
-
-///|
-fn main {
-  let regions = ["North", "South", "East", "West"]
-  let items = ["Coffee", "Tea", "Cocoa"]
-  let mut seed = 42
-  fn random(n : Int32) -> Int32 {
-    seed = seed * 48271 % 32749
-    seed % n
-  }
-  let orders : Array[Order] = Array::makei(12000, _ => {
-    let day = random(30) + 1
-    let r = random(4)
-    let product = if random(4) == 0 { (r + day / 10) % 3 } else { random(3) }
-    {
-      region: regions[r],
-      item: items[product],
-      day,
-      amount: 12 + product * 4 + random(15),
-    }
-  })
-  let c = @cf.Cube::new(orders)
-  c.category("area", r => r.region)
-  c.category("item", r => r.item)
-  c.number("day", r => r.day)
-  let area = c.group(r => r.region, ignore=["area"])
-  let product = c.group(r => r.item, ignore=["item"])
-  let trend = c.group(r => r.day.to_string(), ignore=["day"])
-  let total = c.group(_ => "*", measure=r => r.amount.to_int64())
-  fn selection(keys : Array[String], bits : Int32) -> @cf.Filter {
-    if bits == 0 {
-      return Any
-    }
-    let active = []
-    for i, key in keys {
-      if (bits & (1 << i)) != 0 {
-        active.push(key)
-      }
-    }
-    OneOf(active)
-  }
-  fn query(a : Int32, p : Int32, lo : Int32, hi : Int32) -> String {
-    let diff = c.apply([
-      ("area", selection(regions, a)),
-      ("item", selection(items, p)),
-      ("day", Range(lo, hi + 1)),
-    ]) catch {
-      _ => return ""
-    }
-    let values = [
-      c.count().to_string(),
-      total.bins()[0].sum.to_string(),
-      diff.touched.to_string(),
-    ]
-    for key in regions {
-      values.push(area.get(key).unwrap().count.to_string())
-    }
-    for key in items {
-      values.push(product.get(key).unwrap().count.to_string())
-    }
-    for day in 1..<31 {
-      values.push(trend.get(day.to_string()).unwrap().count.to_string())
-    }
-    values.join(",")
-  }
-  expose(query)
-}
+extern "js" fn expose(
+  query : (Int32, Int32, Int32, Int32) -> String,
+  load : (String, Bool) -> String,
+  download : () -> String,
+) -> Unit =
+  #| (query, load, download) => Object.assign(globalThis, {
+  #|   querySales: (...args) => JSON.parse(query(...args)),
+  #|   loadSales: (input, demo = false) => JSON.parse(load(input, demo)),
+  #|   exportSales: download
+  #| })
 
 ///|
 #cfg(not(target="js"))
-fn expose(f : (Int32, Int32, Int32, Int32) -> String) -> Unit {
-  println(f(0, 0, 1, 30))
+fn expose(
+  query : (Int32, Int32, Int32, Int32) -> String,
+  _load : (String, Bool) -> String,
+  _download : () -> String,
+) -> Unit {
+  println(query(0, 0, 1, 30))
+}
+
+///|
+fn main {
+  let schema = order_schema()
+  let mut current = build(demo(), schema)
+  // Commit only after parsing, validation and all view registrations succeed.
+  fn load(input : String, reset : Bool) -> String {
+    let source = if reset {
+      demo()
+    } else {
+      match read_orders(schema, input) {
+        Err(msg) => return @json.to_json(msg).stringify()
+        Ok(source) => source
+      }
+    }
+    let board = build(source, schema) catch {
+      _ => return @json.to_json("无法创建视图。").stringify()
+    }
+    current = board
+    @json.to_json([source.regions, source.items]).stringify()
+  }
+  expose((a, p, l, h) => (current.query)(a, p, l, h), load, () => {
+    (current.download)()
+  })
 }

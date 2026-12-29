@@ -87,6 +87,29 @@ button{padding:9px 11px;font-size:13px}
 .pick{min-height:42px}
 }
 @media(max-width:390px){nav .actions a:first-child{display:none}.actions{gap:5px}}
+[hidden]{display:none!important}
+.data{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px}
+.data button,.data label{cursor:pointer;display:inline-flex;align-items:center;background:transparent;color:var(--green);border:none;padding:5px 0;font-weight:600;font-size:13px}
+.data button:hover{text-decoration:underline}
+.source{padding:4px 10px;color:#115d53;background:#dbefe9;border-radius:6px;font-size:13px}
+.data .push{margin-left:auto}
+#format{margin:0 0 14px;padding:12px 16px;border-left:3px solid var(--green);background:white;overflow-wrap:anywhere}
+#message{color:#973b18;overflow-wrap:anywhere;max-width:100%}
+#message:not(:empty){padding-bottom:10px}
+.proof{display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:#e7f1ef;color:#20544f;border-radius:0 0 14px 14px;font-size:13px;padding:9px 22px}
+.metrics{border-radius:14px 14px 0 0}
+#engine{font-weight:650}
+#empty{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#empty button{font-size:13px;padding:5px 10px}
+.data button:disabled{cursor:default;color:var(--muted);opacity:.75;text-decoration:none}
+.metrics b{overflow-wrap:anywhere}
+@media(max-width:500px){.metrics div{min-width:0}.metrics .long{font-size:15px}}
+.grid{align-items:start;grid-template-columns:repeat(2,minmax(0,1fr))}
+.pick{grid-template-columns:minmax(58px,26%) minmax(0,1fr) 52px;overflow-wrap:anywhere}
+#status{max-width:540px;overflow-wrap:anywhere}
+.intro{flex-wrap:wrap}
+#items.dense{gap:4px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.proof{gap:6px 12px;padding:9px 14px}.data{gap:6px 12px}.data .push{margin:0}.data button{min-height:36px}#status{max-width:90vw}}
 </style>
 </head>
 <body>
@@ -95,12 +118,24 @@ button{padding:9px 11px;font-size:13px}
 <main>
 <div class="row intro"><div><h1>门店销售分析</h1><p>选择地区和商品，拖动日期范围，观察其他图表同步变化。</p><div id="status" aria-live="polite"></div></div>
 <div class="actions"><button id="sample" class="primary">试一试 · 北区茶饮</button><button id="reset">重置筛选</button><button id="share">复制链接</button></div></div>
+<div class="data">
+<span class="source" id="source">示例数据 · 12,000 单</span>
+<button id="open">导入 JSON</button><input id="file" type="file" accept=".json,application/json" hidden>
+<button id="help" aria-expanded="false" aria-controls="format">格式与样例</button>
+<button id="builtin" hidden>恢复示例</button>
+<button class="push" id="download">导出匹配订单 ↓</button>
+</div>
+<div id="format" hidden><p>选择一个 JSON 数组，每条订单包含 region（地区）、item（商品）、day（1 至 30 的整数）、amount（元，最多两位小数，负数表示退款）。</p>
+<p>演示支持 4 MiB 内的 1 至 50,000 条记录。地区和商品各最多 20 种，名称长度 1 至 32，单笔金额绝对值最多 100 万元。文件仅在本页处理，刷新即清除。</p>
+<button id="template">下载含退款的样例 JSON</button></div>
+<p id="message" role="alert"></p>
 <section class="metrics" aria-live="polite">
 <div><small>匹配订单</small><b id="count"></b></div>
 <div><small>销售额（元）</small><b id="sum"></b></div>
 <div><small>平均每单（元）</small><b id="avg"></b></div>
 <div><small>本次更新行数</small><b id="delta"></b></div>
 </section>
+<div class="proof"><span id="engine"></span><span id="flow"></span><span id="empty" hidden></span></div>
 <section class="panel">
 <div class="row plotHead"><h2>每日订单 <output class="period" id="period"></output></h2>
 <div class="actions ranges"><button data-days="7">近 7 天</button><button data-days="14">近 14 天</button><button data-days="30">全月</button></div></div>
@@ -122,7 +157,7 @@ button{padding:9px 11px;font-size:13px}
 <details><summary>选了北区，为什么还能看到其他地区？</summary>
 <p>每个分组忽略自己的筛选条件。试选北区的茶饮，地区图会显示同期各区的茶饮订单，商品图会显示同期北区的全部商品。顶部数字只统计同时符合所有条件的订单。</p>
 <p>本次更新行数指本次操作中至少一个条件的匹配状态发生变化的订单数，同一订单只计一次。MoonCrossfilter 根据预计变化量在索引和顺序扫描之间自动选择。</p></details>
-<footer><span>12,000 条合成订单 · 30 天 · 浏览器本地计算</span><span>MoonBit / MoonCrossfilter</span></footer>
+<footer><span>30 天 · 浏览器本地计算 · 无需上传文件</span><span>MoonBit / MoonCrossfilter</span></footer>
 </main>
 <script src="../_build/js/release/build/examples/dashboard/dashboard.js"></script>
 <script src="dashboard.js"></script>
