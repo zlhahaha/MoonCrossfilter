@@ -55,8 +55,52 @@ fn Filter::tag_keys(self : Filter) -> Array[String] {
   }
 }
 
-// Outside the union of both lists every row behaves like an untagged row.
-// If that default flips we must also inspect records without postings.
+///|
+/// Every match of a nonempty conjunction is in its shortest posting.
+/// A missing required key makes this side of the transition empty.
+fn TagIndex::candidates(self : TagIndex, filter : Filter) -> Array[String] {
+  guard filter is AllOf(keys) && !keys.is_empty() else {
+    return filter.tag_keys()
+  }
+  let mut best = keys[0]
+  let mut size = self.rows.length()
+  for key in keys {
+    guard self.postings.get(key) is Some(ids) else { return [] }
+    if ids.length() < size {
+      best = key
+      size = ids.length()
+    }
+  }
+  [best]
+}
+
+///|
+/// Shared keys of two unions cannot cause a transition: rows with those
+/// keys pass both filters. For two negated unions they fail both instead.
+fn TagIndex::candidate_lists(
+  self : TagIndex,
+  old : Filter,
+  next : Filter,
+) -> Array[Array[Int32]] {
+  let keys = Map([])
+  for key in self.candidates(old) {
+    keys[key] = 1
+  }
+  let subtract = match (old, next) {
+    (OneOf(_), OneOf(_)) | (NoneOf(_), NoneOf(_)) => true
+    _ => false
+  }
+  for key in self.candidates(next) {
+    keys[key] = keys.get_or_default(key, 0) | 2
+  }
+  let lists = []
+  for key, sides in keys {
+    if (!subtract || sides != 3) && self.postings.get(key) is Some(ids) {
+      lists.push(ids)
+    }
+  }
+  lists
+}
 
 ///|
 fn TagIndex::changes(
@@ -79,15 +123,35 @@ fn TagIndex::changes(
     }
     return
   }
-  let seen = Map([])
-  let keys = Map([])
-  for filter in [old, next] {
-    for key in filter.tag_keys() {
-      if keys.contains(key) {
-        continue
+  let lists = self.candidate_lists(old, next)
+  match lists {
+    [] => ()
+    [one] =>
+      for id in one {
+        check_row(id)
       }
-      keys[key] = true
-      if self.postings.get(key) is Some(ids) {
+    [left, right] => {
+      // Insertion order is source order. Merge overlapping postings
+      // directly so the common two-key edit needs no per-row hash set.
+      let mut j = 0
+      for id in left {
+        while j < right.length() && right[j] < id {
+          check_row(right[j])
+          j += 1
+        }
+        if j < right.length() && right[j] == id {
+          j += 1
+        }
+        check_row(id)
+      }
+      while j < right.length() {
+        check_row(right[j])
+        j += 1
+      }
+    }
+    _ => {
+      let seen = Map([])
+      for ids in lists {
         for id in ids {
           if !seen.contains(id) {
             seen[id] = true
