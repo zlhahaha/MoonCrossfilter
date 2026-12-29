@@ -20,7 +20,10 @@ impl @json.ToJson for Activity with fn to_json(self) {
   {
     "versions": @json.to_json(self.versions),
     "modules": @json.to_json(self.modules),
-    "p95": @json.to_json(self.p95),
+    "p95": match self.p95 {
+      Some(n) => @json.to_json(n)
+      None => @json.null
+    },
   }
 }
 

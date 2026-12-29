@@ -16,6 +16,10 @@ test "monthly activity counts versions, distinct modules and self-excluded licen
   )
   assert_eq(r.licenses["Apache-2.0"], 1)
   assert_eq(r.licenses["MIT"], 21)
+  guard @json.to_json(r.selected) is Object(values) else {
+    fail("object expected")
+  }
+  assert_eq(values.get("p95"), Some(@json.to_json(1)))
   let none = report(rows, 202611, "BSD")
   assert_eq(none.selected.p95, None)
   guard @json.to_json(none.selected) is Object(fields) else {
