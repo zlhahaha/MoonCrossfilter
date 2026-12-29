@@ -82,6 +82,7 @@ moon run examples/orders
 | [日志](examples/logs/main.mbt) | 限定时间段及 5xx 故障，比较 API 和数据库的 P95，再用书签在另一实例复查 |
 | [订单报表](examples/orders/main.mbt) | 逐行导入，拒绝金额精度超限的第 5 行。东区 37.50，西区 10.00，西区相对基线增长 25% |
 | [门店看板](examples/dashboard/main.mbt) | 导入、筛选、恢复和导出订单，实时显示执行路径和变化行数 |
+| [Mooncakes 发布统计](examples/registry/main.mbt) | 对本机的真实索引按月份和许可证筛选，并用 SQLite 核对模块数和发布频次 P95 |
 | [切换数据与释放视图](examples/lifecycle/main.mbt) | 反复更换数据源，关闭游标和聚合，确认停止更新的图表仍可读取 |
 | [性能对照](examples/compare/main.mbt) | 用 10 万行数据比较自动选择、固定索引和固定扫描，逐轮核对全部分组与进出行数 |
 
@@ -146,6 +147,20 @@ node tools/check-sqlite.mjs
 
 [对照程序](tools/check-sqlite.mjs)向两个引擎输入相同的 4,096 条合成订单，逐步核对 256 次筛选的净额、订单数、各维分布、变化行数及空结果恢复建议，定期比对导出的完整订单和顺序。详见[验证方法与性能实验](docs/design.md)。
 
+## 在真实数据上复现
+
+本地有 Git、MoonBit 和 Node.js 24 时，可以直接分析 Mooncakes 上某月的发布活动。以下命令会更新本地索引，只输出汇总数据。
+
+```sh
+moon update
+moon build --release --target js examples/registry
+node tools/registry-report.mjs 2026-11 Apache-2.0
+```
+
+[MoonBit 示例](examples/registry/main.mbt)先选中月份，再选中许可证。月内发布量和活跃模块数随之变化，许可证分组保留当月所有选项。每个模块发布版本数的 P95 使用最近秩法。脚本通过 SQL 分别校验两次选择和所有许可证分组，成功时输出 `"sqlite": "passed"`。
+
+2026 年 11 月的[一次实测](docs/design.md#mooncakes-发布统计)中，6,405 个版本来自 1,552 个活跃模块。可替换月份或许可证，索引更新后计数可能变化。
+
 ## 长时间运行的看板
 
 图表销毁时用 `unwatch`、`detach` 和 `unsubscribe` 分别停止游标、分组和自定义聚合。见[使用说明](docs/guide.md)。用 Node.js 24 可以复现[数据源切换实验](docs/design.md#数据源切换与视图释放)，检查从 50,000 行切回 16 行后的堆占用。
@@ -176,6 +191,6 @@ Native 依赖本地 C 工具链，JS 使用 Node.js。提交前同步生成的�
 
 ## 参考与许可
 
-采用 [Apache-2.0](LICENSE)。本项目独立实现，概念参考 [Crossfilter](https://github.com/crossfilter/crossfilter)（[Apache-2.0](https://github.com/crossfilter/crossfilter/blob/master/LICENSE)）与 [Vega CrossFilter](https://vega.github.io/vega/docs/transforms/crossfilter/)（[Vega 许可](https://github.com/vega/vega/blob/main/LICENSE)）。未移植上述项目的代码，也不捆绑其数据或运行时。示例均为合成数据。
+采用 [Apache-2.0](LICENSE)。本项目独立实现，概念参考 [Crossfilter](https://github.com/crossfilter/crossfilter)（[Apache-2.0](https://github.com/crossfilter/crossfilter/blob/master/LICENSE)）与 [Vega CrossFilter](https://vega.github.io/vega/docs/transforms/crossfilter/)（[Vega 许可](https://github.com/vega/vega/blob/main/LICENSE)）。未移植上述项目的代码，也不捆绑其数据或运行时。看板和单元测试使用合成样本。发布统计读取用户本地的 Mooncakes 公开索引元数据，仓库不打包索引或第三方源码。
 
 与 [MoonDash](https://github.com/moonbitstack/moondash) 的图表选区和 [moondata](https://github.com/moonbitstack/moondata) 的表格分组存在功能交集。本库独立维护跨交互的行索引、各视图的排除条件和可撤销统计，可由不同界面共享同一批数据。

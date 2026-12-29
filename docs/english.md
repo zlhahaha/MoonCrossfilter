@@ -41,3 +41,7 @@ After building the dashboard with the command above, run `node tools/check-sqlit
 ## Long-lived dashboards
 
 Close each consumer with `view.unwatch(cursor)`. When the view is no longer shared, `cube.detach(view)` releases the per-row update cache while keeping the last aggregates and unread patches available. Use `cube.unsubscribe(handle)` for a custom reduction. Build `moon build --release --target js examples/lifecycle` and run `node --expose-gc tools/check-lifecycle.mjs 12` to measure retained V8 heap across repeated switches from 50,000 to 16 rows.
+
+## Analyze a Mooncakes index
+
+Run `moon update`, then `moon build --release --target js examples/registry` and `node tools/registry-report.mjs 2026-11 Apache-2.0`. The example reads public release metadata from the local Git index, skips yanked and undated versions, and shows monthly versions, active modules and the 95th percentile of releases per active module. The license facet retains alternatives. SQLite checks both summaries and every license count. For a separate index checkout, supply its path as the third argument.
