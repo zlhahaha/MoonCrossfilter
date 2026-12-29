@@ -12,10 +12,7 @@ jobs:
         with:
           node-version: 24
       - name: Install MoonBit
-        run: |
-          curl --retry 3 -fsSL https://cli.moonbitlang.com/install/unix.sh -o "$RUNNER_TEMP/install.sh"
-          bash "$RUNNER_TEMP/install.sh" latest
-          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+        run: bash tools/install-ci.sh
       - name: Verify toolchain and package
         run: |
           moon version --all
@@ -54,10 +51,16 @@ jobs:
         run: |
           moon build --release --target js --deny-warn examples/lifecycle
           node --expose-gc tools/check-lifecycle.mjs
+      - name: Validate real Mooncakes release statistics against SQLite
+        run: |
+          moon update
+          moon build --release --target js --deny-warn examples/registry
+          node tools/registry-report.mjs 2026-11 Apache-2.0
+          node tools/registry-report.mjs 2001-01
       - name: Report tracked source and package coverage
         run: |
           node tools/size.mjs
-          for pkg in zlhahaha/mooncrossfilter{,/report,/table}; do
+          for pkg in zlhahaha/mooncrossfilter{,/report,/table,/internal/percentile}; do
             moon coverage analyze -p "$pkg"
           done
       - uses: actions/upload-artifact@v4
@@ -73,8 +76,22 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         with:
           path: _build/site
+  macos-native:
+    runs-on: macos-15
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install MoonBit
+        run: bash tools/install-ci.sh
+      - name: Verify native build on macOS
+        run: |
+          moon version --all
+          moon check --target native --deny-warn
+          moon build --target native --deny-warn
+          moon test --target native --deny-warn
+          moon run --target native examples/orders
   deploy:
-    needs: verify
+    needs: [verify, macos-native]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     permissions:
