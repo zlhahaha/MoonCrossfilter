@@ -2,7 +2,7 @@
 /// Independent change cursor for a chart or downstream cache. The owner
 /// coalesces multiple transitions of each key between polls.
 struct Feed {
-  pending : Map[String, Bin?]
+  mut pending : Map[String, Bin?]
   include_empty : Bool
 }
 
@@ -63,6 +63,9 @@ pub fn[T] View::poll(self : View[T], feed : Feed) -> Array[Patch]? {
   if !self.feeds.any(item => physical_equal(item, feed)) {
     return None
   }
+  if feed.pending.is_empty() {
+    return Some([])
+  }
   let out = []
   for key, before in feed.pending {
     let after = feed.visible(self.get(key))
@@ -70,7 +73,9 @@ pub fn[T] View::poll(self : View[T], feed : Feed) -> Array[Patch]? {
       out.push({ key, before, after, })
     }
   }
-  feed.pending.clear()
+  // Map::clear fills every bucket. A large initial snapshot must not
+  // make each subsequent one-key poll pay for that peak capacity.
+  feed.pending = Map([])
   out.sort_by((a, b) => a.key.compare(b.key))
   Some(out)
 }
@@ -80,8 +85,8 @@ pub fn[T] View::poll(self : View[T], feed : Feed) -> Array[Patch]? {
 pub fn[T] View::unwatch(self : View[T], feed : Feed) -> Bool {
   for i, item in self.feeds {
     if physical_equal(item, feed) {
-      let _ = self.feeds.remove(i)
-      item.pending.clear()
+      remove_registration(self.feeds, i)
+      item.pending = Map([])
       return true
     }
   }

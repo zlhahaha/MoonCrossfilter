@@ -84,7 +84,7 @@ pub fn[T, S, R] Cube::reduce(
 pub fn[T, R] Cube::unsubscribe(self : Cube[T], handle : Live[R]) -> Bool {
   for i, h in self.listeners {
     if physical_equal(h.active, handle.active) {
-      ignore(self.listeners.remove(i))
+      remove_registration(self.listeners, i)
       h.active.val = false
       return true
     }

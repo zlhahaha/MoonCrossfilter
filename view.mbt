@@ -1,21 +1,31 @@
 ///|
 /// Live grouped statistics. Read immutable results with bins or get.
+/// T is a phantom type tying the handle to its source row type. Storing
+/// the projection here would keep its captures alive after detachment.
+#warnings("-unused_type_variable")
 struct View[T] {
-  skip : UInt64
-  project : (T) -> String
-  measure : (T) -> Int64
   feeds : Array[Feed]
-  cells : Array[Contribution]
-  shared : Map[(String, Int64), Contribution]
-  pending : Array[Contribution]
-  groups : Map[String, Acc]
+  mut groups : Map[String, Acc]
 }
 
 ///|
-fn[T] View::add(self : View[T], row : T, mask : UInt64) -> Unit {
+/// Only the cube owns maintenance state. A frozen chart retains its
+/// aggregates and outstanding feeds, never row slots or projection closures.
+priv struct Binding[T] {
+  output : View[T]
+  skip : UInt64
+  project : (T) -> String
+  measure : (T) -> Int64
+  cells : Array[Contribution]
+  shared : Map[(String, Int64), Contribution]
+  pending : Array[Contribution]
+}
+
+///|
+fn[T] Binding::add(self : Binding[T], row : T, mask : UInt64) -> Unit {
   let key = (self.project)(row)
-  self.touch(key)
-  let a = self.groups.get_or_init(key, Acc::empty)
+  self.output.touch(key)
+  let a = self.output.groups.get_or_init(key, Acc::empty)
   let x = (self.measure)(row)
   // Bound the interning table for high-cardinality measures such as IDs.
   let cell = match self.shared.get((key, x)) {
@@ -37,8 +47,8 @@ fn[T] View::add(self : View[T], row : T, mask : UInt64) -> Unit {
 // Only change the accumulator when visibility actually flipped.
 
 ///|
-fn[T] View::transition(
-  self : View[T],
+fn[T] Binding::transition(
+  self : Binding[T],
   i : Int32,
   old : UInt64,
   now : UInt64,
@@ -47,7 +57,7 @@ fn[T] View::transition(
   let visible = (now & self.skip) == now
   if was != visible {
     let cell = self.cells[i]
-    self.touch(cell.key)
+    self.output.touch(cell.key)
     cell.acc.adjust(cell.value, if visible { 1 } else { -1 })
   }
 }
@@ -61,21 +71,20 @@ pub fn[T] Cube::group(
   measure~ : (T) -> Int64 = _ => 1L,
   ignore~ : Array[String] = [],
 ) -> View[T] raise FilterError {
-  let v = {
+  let v : Binding[T] = {
+    output: { feeds: [], groups: {}, },
     skip: self.skip_bits(ignore),
     project: key,
     measure,
-    feeds: [],
-    cells: [],
+    cells: Array(capacity=self.size()),
     shared: {},
     pending: [],
-    groups: {},
   }
   for i, row in self.rows {
     v.add(row, self.masks[i])
   }
   self.views.push(v)
-  v
+  v.output
 }
 
 ///|

@@ -43,7 +43,7 @@ priv enum Index[T] {
 ///|
 priv struct Axis[T] {
   bit : UInt64
-  index : Index[T]
+  mut index : Index[T]
   mut current : Filter
 }
 

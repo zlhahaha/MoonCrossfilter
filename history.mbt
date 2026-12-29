@@ -42,8 +42,8 @@ pub fn[T] History::in_sync(self : History[T]) -> Bool {
 /// Accept the current filters and discard both stacks.
 pub fn[T] History::rebase(self : History[T]) -> Unit {
   self.current = self.owner.bookmark()
-  self.back.clear()
-  self.forward.clear()
+  reset_buffer(self.back, 0)
+  reset_buffer(self.forward, 0)
 }
 
 ///|
@@ -58,7 +58,7 @@ fn[T] History::remember(self : History[T]) -> Unit {
     }
     self.back.push(self.current)
   }
-  self.forward.clear()
+  reset_buffer(self.forward, 0)
   self.current = next
 }
 

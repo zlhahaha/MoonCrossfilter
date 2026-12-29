@@ -56,3 +56,26 @@ test "top k remainder retains weighted summaries without label collisions" {
     !@mooncrossfilter.patch_bins(cache, [invalid]) && cache.is_empty(),
   )
 }
+
+///|
+test "frozen views preserve unread patches and their distribution after teardown" {
+  let cube = @mooncrossfilter.Cube::new([4, 2, 4, 9])
+  cube.number("n", n => n)
+  let first = cube.group(_ => "a")
+  let view = cube.group(_ => "k", measure=n => n.to_int64())
+  let last = cube.group(_ => "b")
+  let feed = view.watch(initial=false)
+  let survivor = last.watch(initial=false)
+  ignore(cube.select("n", Below(5)))
+  assert_true(cube.detach(view))
+  cube.replace([7, 8, 9])
+  let patch = view.poll(feed).unwrap()
+  assert_true(patch.length() == 1 && patch[0].before.unwrap().sum == 19L)
+  assert_true(patch[0].after.unwrap().sum == 10L)
+  assert_true(view.get("k").unwrap().count == 3)
+  assert_true(view.distribution("k") is Some(_))
+  assert_true(view.poll(feed).unwrap().is_empty() && view.unwatch(feed))
+  assert_true(first.get("a").unwrap().count == 0)
+  assert_true(last.poll(survivor).unwrap()[0].after.unwrap().count == 0)
+  assert_true(cube.audit() == None && cube.inventory().views == 2)
+}

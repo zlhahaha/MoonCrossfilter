@@ -6,7 +6,7 @@ pub fn[T] Cube::size(self : Cube[T]) -> Int32 {
 
 ///|
 /// Index a batch and immediately apply existing filters to the new rows.
-/// Numeric columns re-sort on insertion, so prefer batches to single rows.
+/// Sorted numeric batches append directly. Unordered data is merged.
 pub fn[T] Cube::append(self : Cube[T], rows : Array[T]) -> Unit {
   if rows.is_empty() {
     return
@@ -60,34 +60,32 @@ pub fn[T] Cube::append(self : Cube[T], rows : Array[T]) -> Unit {
 /// Replace the dataset, retaining indexes' definitions, constraints and view handles.
 /// Groups no longer present in the new source disappear entirely.
 pub fn[T] Cube::replace(self : Cube[T], rows : Array[T]) -> Unit {
+  let n = rows.length()
   for a in self.axes.values() {
-    match a.index {
-      Tags(_, data) => {
-        data.rows.clear()
-        data.postings.clear()
-      }
-      Labels(_, b) => b.clear()
-      Numbers(_, data) => {
-        data.sorted.clear()
-        data.missing.clear()
-      }
+    // New postings can have entirely different cardinality, even if the
+    // source length is unchanged. Keep only the projection and filter.
+    a.index = match a.index {
+      Tags(f, _) => Tags(f, { rows: Array(capacity=n), postings: {}, })
+      Labels(f, _) => Labels(f, {})
+      Numbers(f, _) => Numbers(f, { sorted: [], missing: [], })
     }
   }
   for v in self.views {
-    for key in v.groups.keys() {
-      v.touch(key)
+    for key in v.output.groups.keys() {
+      v.output.touch(key)
     }
-    v.cells.clear()
+    reset_buffer(v.cells, n)
+    reset_buffer(v.pending, 0)
     v.shared.clear()
-    v.groups.clear()
+    v.output.groups = Map([])
   }
   for handler in self.listeners {
     (handler.reset)()
   }
   self.generation.val = false
   self.generation = Ref(true)
-  self.rows.clear()
-  self.masks.clear()
+  reset_buffer(self.rows, n)
+  reset_buffer(self.masks, n)
   self.selected = 0
   self.append(rows)
 }
@@ -108,10 +106,30 @@ pub fn[T] Cube::remove_if(self : Cube[T], predicate : (T) -> Bool) -> Int32 {
 /// Returns false if already detached or owned by another cube.
 pub fn[T] Cube::detach(self : Cube[T], view : View[T]) -> Bool {
   for i, v in self.views {
-    if physical_equal(v, view) {
-      ignore(self.views.remove(i))
+    if physical_equal(v.output, view) {
+      remove_registration(self.views, i)
       return true
     }
   }
   false
+}
+
+///|
+/// Array::clear only changes length. Reuse the buffer when the next batch
+/// overwrites all old positions, otherwise release its references first.
+fn[T] reset_buffer(buffer : Array[T], next : Int32) -> Unit {
+  let old = buffer.length()
+  buffer.clear()
+  if next < old || next == 0 {
+    buffer.shrink_to_fit()
+  }
+  buffer.reserve_capacity(next)
+}
+
+///|
+/// A shortened registry can still retain its last callback. Compact on
+/// explicit teardown, outside the filter update path.
+fn[T] remove_registration(items : Array[T], i : Int32) -> Unit {
+  ignore(items.remove(i))
+  items.shrink_to_fit()
 }

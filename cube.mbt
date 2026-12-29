@@ -6,7 +6,7 @@ struct Cube[T] {
   masks : Array[UInt64]
   axes : Map[String, Axis[T]]
   listeners : Array[Listener[T]]
-  views : Array[View[T]]
+  views : Array[Binding[T]]
   mut selected : Int32
 }
 

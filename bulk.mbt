@@ -12,8 +12,8 @@ priv struct Contribution {
 }
 
 ///|
-fn[T] View::stage(
-  self : View[T],
+fn[T] Binding::stage(
+  self : Binding[T],
   i : Int32,
   old : UInt64,
   now : UInt64,
@@ -32,10 +32,10 @@ fn[T] View::stage(
 }
 
 ///|
-fn[T] View::flush(self : View[T]) -> Unit {
+fn[T] Binding::flush(self : Binding[T]) -> Unit {
   for cell in self.pending {
     if cell.net != 0 {
-      self.touch(cell.key)
+      self.output.touch(cell.key)
       cell.acc.adjust(cell.value, cell.net)
       cell.net = 0
     }

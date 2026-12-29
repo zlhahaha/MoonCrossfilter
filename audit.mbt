@@ -106,8 +106,8 @@ pub fn[T] Cube::inventory(self : Cube[T]) -> Inventory {
   let mut groups = 0
   let mut weight_entries = 0
   for view in self.views {
-    groups += view.groups.length()
-    for acc in view.groups.values() {
+    groups += view.output.groups.length()
+    for acc in view.output.groups.values() {
       weight_entries += acc.weights.length()
     }
   }
@@ -221,8 +221,8 @@ fn Expected::matches(self : Expected, acc : Acc) -> Bool {
 }
 
 ///|
-fn[T] View::check_source(
-  self : View[T],
+fn[T] Binding::check_source(
+  self : Binding[T],
   index : Int32,
   rows : Array[T],
   masks : Array[UInt64],
@@ -232,7 +232,7 @@ fn[T] View::check_source(
     let key = (self.project)(row)
     let value = (self.measure)(row)
     let cell = self.cells[i]
-    guard self.groups.get(key) is Some(actual) &&
+    guard self.output.groups.get(key) is Some(actual) &&
       physical_equal(actual, cell.acc) else {
       return Some(GroupMismatch(index, i))
     }
@@ -244,7 +244,7 @@ fn[T] View::check_source(
       stats.record(value)
     }
   }
-  for key, acc in self.groups {
+  for key, acc in self.output.groups {
     guard expected.get(key) is Some(stats) && stats.matches(acc) else {
       return Some(SummaryMismatch(index, key))
     }
