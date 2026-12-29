@@ -7,10 +7,11 @@ struct Table {
 }
 
 ///|
-fn register(
+/// Return false for an exact measurement that cannot serve as a coordinate.
+fn bind_dimension(
   engine : @cf.Cube[Row],
   spec : Column,
-) -> Unit raise @cf.FilterError {
+) -> Bool raise @cf.FilterError {
   let name = spec.name
   match spec.kind {
     Integer => engine.optional_number(name, row => row.integer(name))
@@ -36,8 +37,9 @@ fn register(
         engine.category(name, row => labels(row)[0])
       }
     }
-    Fixed(_) => () // Exact measures are not lossy floating point coordinates.
+    Fixed(_) => return false
   }
+  true
 }
 
 ///|
@@ -57,11 +59,11 @@ pub fn Batch::bind(
   let engine = @cf.Cube::new([])
   for name in dimensions {
     let spec = self.schema.columns[self.schema.index(name)]
-    if spec.kind is Fixed(_) {
-      raise WrongType(name)
-    }
-    register(engine, spec) catch {
+    let bound = bind_dimension(engine, spec) catch {
       _ => raise DuplicateIndex(name)
+    }
+    if !bound {
+      raise WrongType(name)
     }
   }
   engine.append(rows)
@@ -119,16 +121,51 @@ pub fn Table::sync(
   name : String,
   batch : Batch,
 ) -> @cf.Applied raise TableError {
+  self.reconcile(name, batch, None)
+}
+
+///|
+/// Apply a batch of complete rows by key. Insert new keys and overwrite
+/// matching keys, retaining other rows unless explicitly listed in remove.
+/// A missing removal target, repeated key, or rejected input aborts all edits.
+pub fn Table::patch(
+  self : Table,
+  name : String,
+  batch : Batch,
+  remove~ : Array[String] = [],
+) -> @cf.Applied raise TableError {
+  self.reconcile(name, batch, Some(remove))
+}
+
+///|
+/// None denotes an authoritative snapshot. Some([]) is an upsert-only batch.
+fn Table::reconcile(
+  self : Table,
+  name : String,
+  batch : Batch,
+  removals : Array[String]?,
+) -> @cf.Applied raise TableError {
   let rows = self.validated(batch, false)
   let col = self.schema.columns[self.schema.index(name)]
   if col.kind != Text || col.nullable {
     raise InvalidKey(name)
   }
-  self.engine.sync(r => r.text(name).unwrap(), rows, (a, b) => {
-    a.values == b.values
-  }) catch {
-    @cf.DuplicateSource(id) | @cf.RepeatedKey(id) => raise DuplicateKey(id)
-    _ => raise InvalidKey(name)
+  let key = (row : Row) => row.text(name).unwrap()
+  try {
+    match removals {
+      None => self.engine.sync(key, rows, (a, b) => a.values == b.values)
+      Some(ids) => {
+        let edits : Array[@cf.Mutation[Row]] = rows.map(row => Put(row))
+        for id in ids {
+          edits.push(Delete(id))
+        }
+        self.engine.mutate(key, edits)
+      }
+    }
+  } catch {
+    @cf.DuplicateSource(id) | @cf.RepeatedKey(id) | @cf.AlreadyExists(id) =>
+      raise DuplicateKey(id)
+    @cf.NotFound(id) => raise MissingRow(id)
   }
 }
 
@@ -163,11 +200,10 @@ pub fn Schema::format(
   name : String,
   amount : Int64,
 ) -> String raise TableError {
-  match self.columns[self.index(name)].kind {
-    Integer => amount.to_string()
-    Fixed(scale) => format_units(amount, scale)
-    _ => raise WrongType(name)
+  guard self.columns[self.index(name)].kind.unit_scale() is Some(scale) else {
+    raise WrongType(name)
   }
+  format_units(amount, scale)
 }
 
 ///|

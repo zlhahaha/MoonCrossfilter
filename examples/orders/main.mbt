@@ -54,4 +54,19 @@ fn main {
   assert_true(ranked.values("growth") == [Some(0.0), Some(0.25)])
   ignore(history.undo())
   assert_true(cube.count() == 4 && totals.get("West").unwrap().sum == 800L)
+  // A correction, a new refund and a cancelled order arrive together.
+  // Keep C even though this delivery contains no record for it.
+  let changes =
+    #|{"id":"A","region":"East","day":1,"amount":"24.00","tags":["sale"]}
+    #|{"id":"F","region":"East","day":3,"amount":"-1.25","tags":["refund"]}
+  let applied = source.patch("id", schema.lines(changes), remove=["D"])
+  assert_eq(
+    (applied.updated, applied.inserted, applied.deleted),
+    (["A"], ["F"], ["D"]),
+  )
+  assert_eq(cube.count(), 4)
+  let east = totals.get("East").unwrap().sum
+  assert_eq(east, 3525L)
+  assert_eq(totals.get("West").unwrap().sum, 1000L)
+  println("East after correction and refund: " + schema.format("amount", east))
 }

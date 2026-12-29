@@ -25,6 +25,7 @@ pub(all) suberror TableError {
   TooManyIndexes
   InvalidKey(String)
   DuplicateKey(String)
+  MissingRow(String)
 }
 
 // Types and methods
@@ -117,6 +118,7 @@ pub fn Schema::new(Array[Column], strict? : Bool) -> Self raise TableError
 type Table
 pub fn Table::append(Self, Batch, partial? : Bool) -> Int32 raise TableError
 pub fn Table::cube(Self) -> @mooncrossfilter.Cube[Row]
+pub fn Table::patch(Self, String, Batch, remove? : Array[String]) -> @mooncrossfilter.Applied raise TableError
 pub fn Table::replace(Self, Batch, partial? : Bool) -> Unit raise TableError
 pub fn Table::sync(Self, String, Batch) -> @mooncrossfilter.Applied raise TableError
 

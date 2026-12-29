@@ -12,6 +12,16 @@ pub(all) enum Kind {
 }
 
 ///|
+/// Decimal places for values stored as integral measurement units.
+fn Kind::unit_scale(self : Kind) -> Int32? {
+  match self {
+    Integer => Some(0)
+    Fixed(scale) => Some(scale)
+    _ => None
+  }
+}
+
+///|
 /// A column specification. Labels are used verbatim, including whitespace.
 #derive(Eq)
 pub(all) struct Column {
@@ -35,6 +45,7 @@ pub(all) suberror TableError {
   TooManyIndexes
   InvalidKey(String)
   DuplicateKey(String)
+  MissingRow(String)
 }
 
 ///|

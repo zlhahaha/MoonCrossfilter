@@ -178,13 +178,8 @@ fn Value::json(self : Value, kind : Kind) -> Json {
     Boolean(flag) => @json.Json::boolean(flag)
     Whole(n) => @json.Json::number(n.to_double())
     Real(x) => @json.Json::number(x)
-    Units(n) => {
-      let scale = match kind {
-        Fixed(k) => k
-        _ => 0
-      }
-      @json.Json::string(format_units(n, scale))
-    }
+    // Only Fixed columns decode to Units. Use the same scale as Schema::format.
+    Units(n) => @json.Json::string(format_units(n, kind.unit_scale().unwrap()))
     List(xs) => @json.Json::array(xs.map(s => @json.Json::string(s)))
   }
 }
