@@ -1,0 +1,13 @@
+// Generated file, DON'T EDIT IT
+package "zlhahaha/mooncrossfilter/internal/percentile"
+
+// Values
+pub fn interpolate(Int32, Double, (Int32) -> Double) -> Double
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

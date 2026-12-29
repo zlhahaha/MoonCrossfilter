@@ -147,7 +147,10 @@ pub fn Distribution::nearest(self : Distribution, p : Double) -> Int64? {
   if !(p >= 0.0 && p <= 1.0) || self.n == 0 {
     return None
   }
-  let index = (p * self.n.to_double()).ceil().to_int() - 1
+  // Invert the same discrete CDF exposed by cdf(), including at ties.
+  let size = self.n.to_double()
+  let rank = (p * size).round()
+  let index = if p > rank / size { rank.to_int() } else { rank.to_int() - 1 }
   self.nth(index.max(0))
 }
 
@@ -158,15 +161,12 @@ pub fn Distribution::quantile(self : Distribution, p : Double) -> Double? {
   if !(p >= 0.0 && p <= 1.0) || self.n == 0 {
     return None
   }
-  let h = p * (self.n - 1).to_double()
-  let index = h.floor().to_int()
-  let fraction = h - index.to_double()
-  let a = self.nth(index).unwrap().to_double()
-  if fraction == 0.0 {
-    return Some(a)
+  if p == 0.25 || p == 0.5 || p == 0.75 {
+    return Some(self.quartile4((p * 4.0).to_int()).to_double() / 4.0)
   }
-  let b = self.nth(index + 1).unwrap().to_double()
-  Some(a * (1.0 - fraction) + b * fraction)
+  Some(
+    @percentile.interpolate(self.n - 1, p, i => self.nth(i).unwrap().to_double()),
+  )
 }
 
 ///|
@@ -219,30 +219,58 @@ pub(all) struct BoxPlot {
 }
 
 ///|
+/// Type-7 quartiles have denominator four. Keep the numerator exact
+/// through fence comparisons, even if two Int64 keys round to one Double.
+fn Distribution::quartile4(self : Distribution, part : Int32) -> @bigint.BigInt {
+  let pos = (self.n - 1).to_int64() * part.to_int64()
+  let lo = (pos / 4L).to_int()
+  let rem = (pos % 4L).to_int()
+  let a = @bigint.BigInt::from_int64(self.nth(lo).unwrap())
+  if rem == 0 {
+    return a * @bigint.BigInt::from_int(4)
+  }
+  let b = @bigint.BigInt::from_int64(self.nth(lo + 1).unwrap())
+  a * @bigint.BigInt::from_int(4 - rem) + b * @bigint.BigInt::from_int(rem)
+}
+
+///|
+/// Find the first key on or above a lower fence, or above an upper fence.
+fn Distribution::fence_bound(
+  self : Distribution,
+  fence8 : @bigint.BigInt,
+  upper : Bool,
+) -> Int32 {
+  let mut lo = 0
+  let mut hi = self.keys.length()
+  let eight = @bigint.BigInt::from_int(8)
+  while lo < hi {
+    let mid = lo + (hi - lo) / 2
+    let x = @bigint.BigInt::from_int64(self.keys[mid]) * eight
+    if x < fence8 || (upper && x == fence8) {
+      lo = mid + 1
+    } else {
+      hi = mid
+    }
+  }
+  lo
+}
+
+///|
 /// Use interpolated quartiles and whiskers within 1.5 interquartile ranges.
 pub fn Distribution::box_plot(self : Distribution) -> BoxPlot? {
   if self.n == 0 {
     return None
   }
-  let q1 = self.quantile(0.25).unwrap()
-  let q3 = self.quantile(0.75).unwrap()
-  let median = self.quantile(0.5).unwrap()
-  let fence = (q3 - q1) * 1.5
-  let mut left = 0
-  let mut right = self.keys.length() - 1
-  while left < right && self.keys[left].to_double() < q1 - fence {
-    left += 1
-  }
-  while right > left && self.keys[right].to_double() > q3 + fence {
-    right -= 1
-  }
-  let low = self.keys[left]
-  let high = self.keys[right]
+  let q1 = self.quartile4(1)
+  let q3 = self.quartile4(3)
+  let spread = (q3 - q1) * @bigint.BigInt::from_int(3)
+  let low = self.keys[self.fence_bound(q1 + q1 - spread, false)]
+  let high = self.keys[self.fence_bound(q3 + q3 + spread, true) - 1]
   Some({
     low,
-    q1,
-    median,
-    q3,
+    q1: q1.to_double() / 4.0,
+    median: self.quartile4(2).to_double() / 4.0,
+    q3: q3.to_double() / 4.0,
     high,
     lower_outliers: self.rank(low),
     upper_outliers: self.n - self.rank(high, inclusive=true),
@@ -259,20 +287,33 @@ pub fn Distribution::trimmed_mean(
   if self.n == 0 || !(fraction >= 0.0 && fraction < 0.5) {
     return None
   }
-  let drop = (self.n.to_double() * fraction).floor().to_int()
+  let size = self.n.to_double()
+  let nearest = (size * fraction).round()
+  let drop = if fraction < nearest / size {
+    nearest.to_int() - 1
+  } else {
+    nearest.to_int()
+  }
   let end = self.n - drop
-  let mut sum = 0.0
+  // Each half times the total observation count fits in Int64 (n < 2^31).
+  // Recombine once, before conversion, to preserve cancellation near zero.
+  let mut high = 0L
+  let mut low = 0L
   let mut prev = 0
   for i, x in self.keys {
     let next = self.prefix[i]
     let used = next.min(end) - prev.max(drop)
     if used > 0 {
-      sum += x.to_double() * used.to_double()
+      high += (x >> 32) * used.to_int64()
+      low += (x & 4294967295L) * used.to_int64()
     }
     prev = next
     if prev >= end {
       break
     }
   }
-  Some(sum / (end - drop).to_double())
+  let sum = @bigint.BigInt::from_int64(high) *
+    @bigint.BigInt::from_int64(4294967296L) +
+    @bigint.BigInt::from_int64(low)
+  Some(sum.to_double() / (end - drop).to_double())
 }

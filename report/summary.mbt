@@ -53,13 +53,7 @@ fn percentile(values : Array[Double], p : Double) -> Double? {
     return None
   }
   values.sort()
-  let pos = p * (values.length() - 1).to_double()
-  let first = pos.floor().to_int()
-  let fraction = pos - first.to_double()
-  if fraction == 0.0 {
-    return Some(values[first])
-  }
-  finite(values[first] * (1.0 - fraction) + values[first + 1] * fraction)
+  finite(@percentile.interpolate(values.length() - 1, p, i => values[i]))
 }
 
 ///|

@@ -1,4 +1,5 @@
 import {
+  "zlhahaha/mooncrossfilter/internal/percentile",
   "zlhahaha/mooncrossfilter" @cf,
   "moonbitlang/core/json",
   "moonbitlang/core/math",

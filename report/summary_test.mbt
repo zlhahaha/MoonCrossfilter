@@ -66,3 +66,12 @@ test "long and wide reshape round trip nulls and fail on duplicate coordinates" 
   }
   assert_true(limited)
 }
+
+///|
+test "report quantile lands on observation eight of 101 at seven percent" {
+  let values = Array::makei(101, i => Some(if i < 8 { 0.0 } else { 1.0e200 }))
+  let frame = @report.Frame::new([("x", Numbers(values))])
+  assert_eq(frame.summarize([], [("q", Quantile("x", 0.07))]).values("q"), [
+    Some(0.0),
+  ])
+}
