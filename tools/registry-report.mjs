@@ -7,12 +7,13 @@ import { DatabaseSync } from 'node:sqlite'
 import assert from 'node:assert/strict'
 import '../_build/js/release/build/examples/registry/registry.js'
 
-const [period, license = 'Apache-2.0', root = join(process.env.MOON_HOME || join(homedir(), '.moon'), 'registry', 'index')] = process.argv.slice(2)
+const [period, license = 'Apache-2.0', root = join(process.env.MOON_HOME || join(homedir(), '.moon'), 'registry', 'index')] = process.argv.slice(2).filter(arg => arg !== '--bench')
 if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(period ?? '')) {
-  throw Error('Usage: node tools/registry-report.mjs YYYY-MM [license] [index-directory]')
+  throw Error('Usage: node tools/registry-report.mjs YYYY-MM [license] [index-directory] [--bench]')
 }
 const month = Number(period.replace('-', ''))
 const rows = []
+const days = process.argv.includes('--bench') ? [] : null
 let yanked = 0, undated = 0
 
 // Use the committed tree, not the working directory. Two module names
@@ -47,7 +48,9 @@ function readIndex(input) {
     if (!entry.name || !Number.isFinite(date.getTime()))
       throw Error('Missing module name or invalid timestamp')
     const m = date.getUTCFullYear()*100 + date.getUTCMonth()+1
-    rows.push({name:entry.name, month:m, license:entry.license || '(unspecified)'})
+    const license = entry.license || '(unspecified)'
+    rows.push({name:entry.name, month:m, license})
+    days?.push([Math.floor(date.getTime() / 86400000), license])
   }
 }
 assert.ok(rows.length, 'Empty Mooncakes index. Run moon update first.')
@@ -72,5 +75,13 @@ assert.deepEqual(report.selected,expected(license))
 const bins = db.prepare('SELECT license, COUNT(*) AS n FROM releases GROUP BY license').all()
 assert.deepEqual(report.licenses,Object.fromEntries(bins.map(r => [r.license,r.n])))
 db.close()
-console.log(JSON.stringify({revision,period,license,sourceRows:rows.length,yanked,undated,all:report.all,
-  selected:report.selected,licenseGroups:bins.length,sqlite:'passed'},null,2))
+const result = {
+  revision, period, license, sourceRows: rows.length, yanked, undated,
+  all: report.all, selected: report.selected, licenseGroups: bins.length, sqlite: 'passed'
+}
+
+if (days) {
+  const { compare } = await import('./registry-bench.mjs')
+  result.benchmark = compare(days, period)
+}
+console.log(JSON.stringify(result, null, 2))

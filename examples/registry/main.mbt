@@ -81,6 +81,15 @@ extern "js" fn expose(f : (String, Int32, String) -> String) -> Unit =
 ///|
 #cfg(target="js")
 fn main {
+  expose_benchmark(input => {
+    let query = try {
+      let rows : Array[(Int32, String)] = @json.from_json(@json.parse(input[:]))
+      prepare_query(rows)
+    } catch {
+      _ => return (_, _, _) => "null"
+    }
+    query
+  })
   expose((input, month, license) => {
     let result = try {
       let rows : Array[Release] = @json.from_json(@json.parse(input[:]))

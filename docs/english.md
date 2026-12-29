@@ -45,3 +45,5 @@ Close each consumer with `view.unwatch(cursor)`. When the view is no longer shar
 ## Analyze a Mooncakes index
 
 Run `moon update`, then `moon build --release --target js examples/registry` and `node tools/registry-report.mjs 2026-11 Apache-2.0`. The example reads public release metadata from the local Git index, skips yanked and undated versions, and shows monthly versions, active modules and the 95th percentile of releases per active module. The license facet retains alternatives. SQLite checks both summaries and every license count. For a separate index checkout, supply its path as the third argument.
+
+Append `--bench` to compare indexed, scanned and automatic edits with an in-memory SQLite database indexed on day and license. The script measures setup separately and checks each license count against a direct pass over the same records. It prints the median time per edit in microseconds for rolling weeks, year-to-date changes and a mix of both.

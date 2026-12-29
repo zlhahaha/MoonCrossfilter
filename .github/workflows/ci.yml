@@ -55,7 +55,7 @@ jobs:
         run: |
           moon update
           moon build --release --target js --deny-warn examples/registry
-          node tools/registry-report.mjs 2026-11 Apache-2.0
+          node tools/registry-report.mjs 2026-11 Apache-2.0 --bench
           node tools/registry-report.mjs 2001-01
       - name: Report tracked source and package coverage
         run: |
