@@ -37,3 +37,7 @@ See the [public API](../pkg.generated.mbti), [tests](../scenario_test.mbt) and [
 ## Independent verification
 
 After building the dashboard with the command above, run `node tools/check-sqlite.mjs` with Node.js 24. The test independently recomputes the totals, all three self-excluding facets, transition counts and recovery suggestions with SQLite. It also checks exported rows against the input in source order. Neither the library nor the dashboard needs a database at runtime.
+
+## Long-lived dashboards
+
+Close each consumer with `view.unwatch(cursor)`. When the view is no longer shared, `cube.detach(view)` releases the per-row update cache while keeping the last aggregates and unread patches available. Use `cube.unsubscribe(handle)` for a custom reduction. Build `moon build --release --target js examples/lifecycle` and run `node --expose-gc tools/check-lifecycle.mjs 12` to measure retained V8 heap across repeated switches from 50,000 to 16 rows.

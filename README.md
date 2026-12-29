@@ -82,6 +82,7 @@ moon run examples/orders
 | [日志](examples/logs/main.mbt) | 限定时间段及 5xx 故障，比较 API 和数据库的 P95，再用书签在另一实例复查 |
 | [订单报表](examples/orders/main.mbt) | 逐行导入，拒绝金额精度超限的第 5 行。东区 37.50，西区 10.00，西区相对基线增长 25% |
 | [门店看板](examples/dashboard/main.mbt) | 导入、筛选、恢复和导出订单，实时显示执行路径和变化行数 |
+| [切换数据与释放视图](examples/lifecycle/main.mbt) | 反复更换数据源，关闭游标和聚合，确认停止更新的图表仍可读取 |
 | [性能对照](examples/compare/main.mbt) | 用 10 万行数据比较自动选择、固定索引和固定扫描，逐轮核对全部分组与进出行数 |
 
 ### 用自己的订单验证
@@ -144,6 +145,15 @@ node tools/check-sqlite.mjs
 ```
 
 [对照程序](tools/check-sqlite.mjs)向两个引擎输入相同的 4,096 条合成订单，逐步核对 256 次筛选的净额、订单数、各维分布、变化行数及空结果恢复建议，定期比对导出的完整订单和顺序。详见[验证方法与性能实验](docs/design.md)。
+
+## 长时间运行的看板
+
+图表销毁时用 `unwatch`、`detach` 和 `unsubscribe` 分别停止游标、分组和自定义聚合。见[使用说明](docs/guide.md)。用 Node.js 24 可以复现[数据源切换实验](docs/design.md#数据源切换与视图释放)，检查从 50,000 行切回 16 行后的堆占用。
+
+```sh
+moon build --release --target js examples/lifecycle
+node --expose-gc tools/check-lifecycle.mjs 12
+```
 
 ## 测试和贡献
 

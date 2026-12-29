@@ -50,6 +50,10 @@ jobs:
           node tools/check-dashboard.mjs
       - name: Compare dashboard queries with independent SQLite aggregates
         run: node tools/check-sqlite.mjs
+      - name: Check retained heap across source replacement and chart teardown
+        run: |
+          moon build --release --target js --deny-warn examples/lifecycle
+          node --expose-gc tools/check-lifecycle.mjs
       - name: Report tracked source and package coverage
         run: |
           node tools/size.mjs

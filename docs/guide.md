@@ -19,7 +19,11 @@
 
 `group` 返回持续更新的 View，分组来源仍有行但全部被筛掉时，保留计数为零的分组。此时 sum 为零，mean、min、max 为空。彻底删除源记录后相应分组消失。`bins(include_empty=false)` 只取非空组。`top` 排除空组并用键打破同分，`breakdown` 单列剩余汇总。
 
-`watch` 为每个消费者创建独立游标。初次 poll 默认返回所有当前标记。后续 poll 返回每个键从上次读取到当前的净变化。只跟踪 Bin 的可见字段，分布内部变化但这几个字段相同时不会产生补丁。`patch_bins` 会预检缓存的旧值，整个批次一致后才写入。消费者离开时调用 unwatch，否则游标会保留未读变化。停止维护视图用 detach，停止维护 Live 结果用 unsubscribe。
+`watch` 为每个消费者创建独立游标。初次 poll 默认返回所有当前标记。后续 poll 返回每个键从上次读取到当前的净变化。只跟踪 Bin 的可见字段，分布内部变化但这几个字段相同时不会产生补丁。`patch_bins` 会预检缓存的旧值，整个批次一致后才写入。消费者离开时调用 unwatch，否则游标会保留未读变化。停止维护视图用 `cube.detach(view)`，停止维护 Live 结果用 `cube.unsubscribe(handle)`。
+
+视图停止更新后仍能读取最后的分组、分布和未读补丁。此时逐行缓存与投影函数由原实例释放。若界面只需要汇总，保存 `view.bins()` 即可，也可以释放视图本身。若多个图表共享视图，单个消费者退出时只调用 `view.unwatch(cursor)`，最后一个消费者退出后再停止维护视图。
+
+切换数据集可直接调用 `cube.replace(rows)`，维度定义、现有筛选条件和活动视图均保留。如果仍有未读游标，库会保留计算净变化所需的初始状态，直到对应消费者调用 `poll` 或 `unwatch`。
 
 ```moonbit
 let cursor = colors.watch(include_empty=false)

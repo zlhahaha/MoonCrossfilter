@@ -165,4 +165,5 @@ fn main {
     assert_true(c.audit() == None)
   }
   tag_workload()
+  feed_workload()
 }
