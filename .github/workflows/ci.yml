@@ -76,22 +76,8 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         with:
           path: _build/site
-  macos-native:
-    runs-on: macos-15
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@v6
-      - name: Install MoonBit
-        run: bash tools/install-ci.sh
-      - name: Verify native build on macOS
-        run: |
-          moon version --all
-          moon check --target native --deny-warn
-          moon build --target native --deny-warn
-          moon test --target native --deny-warn
-          moon run --target native examples/orders
   deploy:
-    needs: [verify, macos-native]
+    needs: verify
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     permissions:

@@ -1,0 +1,29 @@
+name: macOS native
+on:
+  push:
+    paths: &sources
+      - '**/*.mbt'
+      - '**/moon.pkg'
+      - 'moon.mod'
+      - 'tools/install-ci.sh'
+      - '.github/workflows/native.yml'
+  pull_request:
+    paths: *sources
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  macos-native:
+    runs-on: macos-26
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install MoonBit
+        run: bash tools/install-ci.sh
+      - name: Verify native build on macOS
+        run: |
+          moon version --all
+          moon check --target native --deny-warn
+          moon build --target native --deny-warn
+          moon test --target native --deny-warn
+          moon run --target native examples/orders
