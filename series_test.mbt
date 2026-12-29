@@ -59,3 +59,17 @@ test "wide grids avoid Int32 subtraction overflow" {
     assert_true(bad)
   }
 }
+
+///|
+test "growth preserves single minor units and handles opposite Int64 extremes" {
+  let grid = @mooncrossfilter.Timeline::new(0, 1, 2)
+  fn change(a : Int64, b : Int64) -> Double? raise {
+    let c = @mooncrossfilter.Cube::new([(0, a), (1, b)])
+    c.series(grid, r => r.0, measure=r => r.1).value().compare_periods(1, 1)[0].growth()
+  }
+  let base = 9007199254740992L
+  assert_eq(change(base, base + 1L), Some(1.0 / base.to_double()))
+  assert_eq(change(-base, -base - 1L), Some(-1.0 / base.to_double()))
+  assert_eq(change(-9223372036854775808L, 9223372036854775807L), Some(2.0))
+  assert_eq(change(9223372036854775807L, -9223372036854775808L), Some(-2.0))
+}

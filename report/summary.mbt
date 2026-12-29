@@ -74,8 +74,7 @@ fn summarize_single(
   let acc = Running::new()
   let mut smallest : Double? = None
   let mut largest : Double? = None
-  let mut avg = 0.0
-  let mut m2 = 0.0
+  let mut axis = @center.Axis::point(0.0)
   for i in ids {
     guard xs[i] is Some(x) else { continue }
     acc.adjust(Some(x), true)
@@ -94,11 +93,7 @@ fn summarize_single(
             Some(a) => a.max(x)
           },
         )
-      Variance(_, _) => {
-        let delta = x - avg
-        avg += delta / acc.count.to_double()
-        m2 += delta * (x - avg)
-      }
+      Variance(_, _) => axis = axis.push(x, acc.count)
       _ => ()
     }
   }
@@ -112,7 +107,7 @@ fn summarize_single(
       if n <= 0 {
         None
       } else {
-        finite(m2 / n.to_double())
+        finite(axis.variance(n.to_double()))
       }
     }
     Average(_) => if acc.count == 0 { None } else { finite(acc.mean()) }

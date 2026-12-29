@@ -1,0 +1,26 @@
+// Generated file, DON'T EDIT IT
+package "zlhahaha/mooncrossfilter/internal/center"
+
+// Values
+pub fn scale(Double, Int32) -> Double
+
+// Errors
+
+// Types and methods
+pub struct Axis {
+  shift : Int32
+  high : Double
+  low : Double
+  squares : Double
+}
+pub fn Axis::deviation(Self, Double) -> Double
+pub fn Axis::join(Self, Self, Double, Double) -> (Self, Double)
+pub fn Axis::mean(Self) -> Double
+pub fn Axis::point(Double) -> Self
+pub fn Axis::push(Self, Double, Int32) -> Self
+pub fn Axis::score(Self, Double, Double) -> Double
+pub fn Axis::variance(Self, Double) -> Double
+
+// Type aliases
+
+// Traits

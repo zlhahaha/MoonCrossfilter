@@ -26,7 +26,8 @@ test "paired statistics track missing rows and constant axes" {
   ignore(c.select("x", AtLeast(3)))
   assert_true(
     stats.value().trend() is None &&
-    stats.value().covariance(sample=true) == None,
+    stats.value().covariance(sample=true) == None &&
+    stats.value().deviations(sample=true) == None,
   )
   ignore(c.select("x", AtLeast(4)))
   let e = stats.value()

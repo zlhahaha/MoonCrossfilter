@@ -37,13 +37,8 @@ fn MomentState::change(
     self.dirty = false
   } else if sign < 0 &&
     (
-      next.xx < old.xx * 1.0e-6 ||
-      next.yy < old.yy * 1.0e-6 ||
-      old.xx.is_inf() ||
-      old.yy.is_inf() ||
-      old.xy.is_nan() ||
-      next.x.is_nan() ||
-      next.y.is_nan()
+      next.x.squares < old.x.squares * 1.0e-6 ||
+      next.y.squares < old.y.squares * 1.0e-6
     ) {
     self.dirty = true
   }
@@ -56,7 +51,7 @@ fn MomentState::read(self : MomentState) -> Moments {
     let mut clean = Moments::empty()
     for pair, n in self.pairs {
       let (x, y) = pair
-      let block = { ..Moments::empty(), x, y, n, }
+      let block = Moments::block(x, y, n)
       clean = clean.merge(block)
     }
     self.cached = { ..clean, invalid: self.cached.invalid, }

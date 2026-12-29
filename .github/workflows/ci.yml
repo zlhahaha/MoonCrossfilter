@@ -60,7 +60,7 @@ jobs:
       - name: Report tracked source and package coverage
         run: |
           node tools/size.mjs
-          for pkg in zlhahaha/mooncrossfilter{,/report,/table,/internal/percentile}; do
+          for pkg in zlhahaha/mooncrossfilter{,/report,/table,/internal/percentile,/internal/center}; do
             moon coverage analyze -p "$pkg"
           done
       - uses: actions/upload-artifact@v4

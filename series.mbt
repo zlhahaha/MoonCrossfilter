@@ -271,11 +271,20 @@ pub(all) struct PeriodComparison {
 /// Relative change using the absolute baseline as denominator.
 /// A zero baseline has no well-defined relative change.
 pub fn PeriodComparison::growth(self : PeriodComparison) -> Double? {
-  let baseline = self.previous.sum.to_double()
-  if baseline == 0.0 {
+  let before = self.previous.sum
+  let after = self.current.sum
+  if before == 0L {
     return None
   }
-  Some((self.current.sum.to_double() - baseline) / baseline.abs())
+  // Same-sign differences fit in Int64 and can be one minor unit even
+  // when the totals round to the same Double. Opposite signs cannot
+  // cancel but the difference can exceed the signed integer range.
+  let delta = if (before < 0L) == (after < 0L) {
+    (after - before).to_double()
+  } else {
+    after.to_double() - before.to_double()
+  }
+  Some(delta / before.to_double().abs())
 }
 
 ///|

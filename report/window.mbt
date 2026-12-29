@@ -213,23 +213,20 @@ fn standardize(
   out : Array[Double?],
 ) -> Unit {
   let mut n = 0
-  let mut mean = 0.0
-  let mut m2 = 0.0
+  let mut axis = @center.Axis::point(0.0)
   for id in ids {
     if xs[id] is Some(x) {
       n += 1
-      let delta = x - mean
-      mean += delta / n.to_double()
-      m2 += delta * (x - mean)
+      axis = axis.push(x, n)
     }
   }
-  if n < 2 || m2 <= 0.0 || finite(m2) == None {
+  if n < 2 || axis.squares == 0.0 {
     return
   }
-  let sigma = (m2 / n.to_double()).sqrt()
+  let sigma = (axis.squares / n.to_double()).sqrt()
   for id in ids {
     if xs[id] is Some(x) {
-      out[id] = finite((x - mean) / sigma)
+      out[id] = finite(axis.score(x, sigma))
     }
   }
 }

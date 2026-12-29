@@ -4,17 +4,26 @@
 struct Moments {
   n : Int32
   invalid : Int32
-  x : Double
-  y : Double
-  xx : Double
-  yy : Double
+  x : @center.Axis
+  y : @center.Axis
   xy : Double
+}
+
+///|
+fn Moments::block(x : Double, y : Double, n : Int32) -> Moments {
+  {
+    n,
+    invalid: 0,
+    x: @center.Axis::point(x),
+    y: @center.Axis::point(y),
+    xy: 0.0,
+  }
 }
 
 ///|
 /// Identity element for merging partitions.
 pub fn Moments::empty() -> Moments {
-  { n: 0, invalid: 0, x: 0.0, y: 0.0, xx: 0.0, yy: 0.0, xy: 0.0, }
+  Moments::block(0.0, 0.0, 0)
 }
 
 ///|
@@ -30,22 +39,7 @@ fn Moments::adjust(
     !b.is_inf() else {
     return { ..self, invalid: self.invalid + sign, }
   }
-  let n = self.n + sign
-  if n == 0 {
-    return { ..Moments::empty(), invalid: self.invalid, }
-  }
-  let weight = sign.to_double()
-  let dx = a - self.x
-  let dy = b - self.y
-  let x = self.x + weight * dx / n.to_double()
-  let y = self.y + weight * dy / n.to_double()
-  if n == 1 {
-    return { ..Moments::empty(), n, x, y, invalid: self.invalid, }
-  }
-  let xx = self.xx + weight * dx * (a - x)
-  let yy = self.yy + weight * dy * (b - y)
-  let xy = self.xy + weight * dx * (b - y)
-  { n, x, y, xx: xx.max(0.0), yy: yy.max(0.0), xy, invalid: self.invalid, }
+  self.merge(Moments::block(a, b, sign))
 }
 
 ///|
@@ -65,19 +59,20 @@ pub fn Moments::merge(self : Moments, other : Moments) -> Moments {
     return { ..self, invalid, }
   }
   let n = self.n + other.n
-  let dx = other.x - self.x
-  let dy = other.y - self.y
+  if n == 0 {
+    return { ..Moments::empty(), invalid, }
+  }
   let ratio = other.n.to_double() / n.to_double()
   let cross = self.n.to_double() * ratio
-  {
-    n,
-    invalid,
-    x: self.x + ratio * dx,
-    y: self.y + ratio * dy,
-    xx: self.xx + other.xx + cross * dx * dx,
-    yy: self.yy + other.yy + cross * dy * dy,
-    xy: self.xy + other.xy + cross * dx * dy,
+  let (x, dx) = self.x.join(other.x, ratio, cross)
+  let (y, dy) = self.y.join(other.y, ratio, cross)
+  if n == 1 {
+    return { ..Moments::block(x.mean(), y.mean(), 1), invalid, }
   }
+  let shift = x.shift + y.shift
+  let left = @center.scale(self.xy, self.x.shift + self.y.shift - shift)
+  let right = @center.scale(other.xy, other.x.shift + other.y.shift - shift)
+  { n, invalid, x, y, xy: left + right + cross * dx * dy, }
 }
 
 ///|
@@ -98,7 +93,7 @@ pub fn Moments::means(self : Moments) -> (Double, Double)? {
   if self.n == 0 {
     None
   } else {
-    Some((self.x, self.y))
+    Some((self.x.mean(), self.y.mean()))
   }
 }
 
@@ -113,7 +108,7 @@ pub fn Moments::variances(
     return None
   }
   let d = divisor.to_double()
-  Some((self.xx / d, self.yy / d))
+  Some((self.x.variance(d), self.y.variance(d)))
 }
 
 ///|
@@ -122,7 +117,12 @@ pub fn Moments::deviations(
   self : Moments,
   sample~ : Bool = false,
 ) -> (Double, Double)? {
-  self.variances(sample~).map(v => (v.0.sqrt(), v.1.sqrt()))
+  let divisor = if sample { self.n - 1 } else { self.n }
+  if divisor <= 0 {
+    return None
+  }
+  let d = divisor.to_double()
+  Some((self.x.deviation(d), self.y.deviation(d)))
 }
 
 ///|
@@ -132,17 +132,19 @@ pub fn Moments::covariance(self : Moments, sample~ : Bool = false) -> Double? {
   if divisor <= 0 {
     None
   } else {
-    Some(self.xy / divisor.to_double())
+    Some(
+      @center.scale(self.xy / divisor.to_double(), self.x.shift + self.y.shift),
+    )
   }
 }
 
 ///|
 /// Pearson correlation. Undefined for either constant axis.
 pub fn Moments::correlation(self : Moments) -> Double? {
-  if self.xx <= 0.0 || self.yy <= 0.0 {
+  if self.x.squares <= 0.0 || self.y.squares <= 0.0 {
     return None
   }
-  let rho = self.xy / self.xx.sqrt() / self.yy.sqrt()
+  let rho = self.xy / self.x.squares.sqrt() / self.y.squares.sqrt()
   Some(rho.max(-1.0).min(1.0))
 }
 
@@ -159,13 +161,21 @@ pub(all) struct Trend {
 ///|
 /// Fit y on x. A constant response gives a horizontal line and undefined R².
 pub fn Moments::trend(self : Moments) -> Trend? {
-  if self.xx <= 0.0 {
+  if self.x.squares <= 0.0 {
     return None
   }
-  let slope = self.xy / self.xx
-  let intercept = self.y - slope * self.x
+  let coefficient = self.xy / self.x.squares
+  let slope = @center.scale(coefficient, self.y.shift - self.x.shift)
+  let base = self.y.high - coefficient * self.x.high
+  let intercept = @center.scale(
+    base + (self.y.low - coefficient * self.x.low),
+    self.y.shift,
+  )
   let r_squared = self.correlation().map(r => r * r)
-  let residual_sum_squares = (self.yy - slope * self.xy).max(0.0)
+  let residual_sum_squares = @center.scale(
+    (self.y.squares - coefficient * self.xy).max(0.0),
+    2 * self.y.shift,
+  )
   Some({
     slope,
     intercept,
